@@ -51,7 +51,7 @@ sh herdr-lofi-j/install.sh
 | `cmd+\` · `cmd+-` | 오른쪽 · 아래로 분할 |
 | `cmd+w` | 지금 칸 닫기 (마지막 칸이면 탭). agent 가 있으면 확인 |
 | `cmd+shift+w` | 탭 닫기. agent 가 있으면 확인 |
-| `cmd+shift+e` · `a` · `s` · `i` · `k` | Files · Agents · System · Gitea · Worktrees 패널 |
+| `cmd+shift+e` · `a` · `s` · `i` · `o` | Files · Agents · System · Gitea · Worktrees 패널 |
 | `cmd+g` · `cmd+shift+g` | Git 창 (Changes 탭 · Branches 탭) |
 
 ## 되돌리기
