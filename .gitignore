@@ -1,0 +1,4 @@
+.DS_Store
+*.bak-*
+*.d.ts
+jsconfig.json

@@ -1,0 +1,65 @@
+# Lofi-J — Herdr 레이아웃
+
+[Herdr 앱](https://herdr.dev)용 레이아웃 · 테마 · 확장 기능 묶음입니다. [Agentee](https://github.com/abdh01h/herdr-agentee-theme) 를 바탕으로 만들었습니다.
+
+- 왼쪽 사이드바: 날짜 · 초 단위 시계, Spaces, Agents
+- 오른쪽 패널: Files · Agents · System · **Gitea**(열린 PR · 이슈)
+- 테마: Ghostty `Dark Modern` 색 (`themes/lofi-j.json`)
+- 단축키: `cmd` 는 분할된 칸, `cmd+shift` 는 탭과 패널을 다룹니다 (아래 표)
+
+## 설치 전에 준비할 것
+
+| 무엇 | 필요한 곳 | 준비 방법 |
+|---|---|---|
+| **Herdr 앱** (데스크톱 앱. 터미널용 `herdr` TUI 가 아닙니다) | 전부 | https://herdr.dev/download 에서 설치하고 **한 번 실행**합니다 |
+| `python3` | 설치 스크립트 | macOS 에는 보통 들어 있습니다 |
+| **Gitea CLI `gt`** 2.1 이상 | Gitea 패널 | https://gitea.com/gitea/cli 에서 받아 PATH 에 넣습니다 (`gt --version`) |
+| **Gitea access token** | Gitea 패널 | Gitea → 설정 → 애플리케이션 → 토큰 생성. 권한은 `read:repository`, `read:issue` 면 됩니다 |
+| **`gt auth login`** | Gitea 패널 | 터미널에서 `gt auth login` → Gitea 주소와 위 토큰을 넣습니다 (`gt auth status` 로 확인) |
+| 저장소 `origin` 이 그 Gitea | Gitea 패널 | `git remote get-url origin` |
+| Node.js (선택) | Agents 패널의 토큰 수 | 없으면 그 숫자만 비어 보입니다 |
+| 글꼴 (선택) | 모양 | Anthropic Mono Web · Anthropic Sans Text · Baskerville. 없으면 설치 스크립트가 기본 글꼴로 바꿉니다 |
+
+토큰은 `gt` 가 보관합니다. Lofi-J 의 어떤 파일도 토큰을 읽거나 저장하지 않으며, agent 에게 토큰을 알려 줄 필요도 없습니다.
+
+## 설치: agent 에게 맡기기 (권장)
+
+Claude Code 같은 코딩 agent 에 아래를 그대로 붙여 넣습니다.
+
+```text
+Read ~/.config/herdr-app/AGENTS.md, then install the Lofi-J Herdr layout from https://github.com/lofi-J/herdr-lofi-j.
+Follow its AGENT_INSTALL.md: check the prerequisites first (Herdr app, python3,
+Gitea CLI `gt` and its `gt auth login`) and tell me what is missing, then run
+install.sh and report what changed.
+```
+
+## 설치: 직접 하기
+
+```sh
+git clone https://github.com/lofi-J/herdr-lofi-j.git herdr-lofi-j
+sh herdr-lofi-j/install.sh
+```
+
+스크립트가 바꾸는 파일은 모두 `*.bak-<시각>` 으로 백업합니다. 이미 쓰고 있는 단축키는 덮어쓰지 않고 목록으로 알려 줍니다. 마지막에 레이아웃을 lofi-j 로 바꾸고, 빠진 준비물이 있으면 "still to do" 로 알려 줍니다.
+
+## 단축키 (lofi-j 레이아웃에서만)
+
+| 키 | 동작 |
+|---|---|
+| `cmd+]` · `cmd+[` · `cmd+1~9` | 다음 · 이전 · 번호로 분할된 칸 이동 |
+| `cmd+shift+]` · `cmd+shift+[` · `cmd+shift+1~9` | 다음 · 이전 · 번호로 탭 이동 |
+| `cmd+\` · `cmd+-` | 오른쪽 · 아래로 분할 |
+| `cmd+w` | 지금 칸 닫기 (마지막 칸이면 탭). agent 가 있으면 확인 |
+| `cmd+shift+w` | 탭 닫기. agent 가 있으면 확인 |
+| `cmd+shift+e` · `a` · `s` · `i` | Files · Agents · System · Gitea 패널 |
+| `cmd+g` · `cmd+shift+g` | Git 창 (Changes 탭 · Branches 탭) |
+
+## 되돌리기
+
+`ctrl+shift+l` 로 다른 레이아웃으로 돌아갈 수 있습니다. 완전히 지우는 방법은 [AGENT_INSTALL.md](AGENT_INSTALL.md) 의 Rollback 에 있습니다.
+
+## 유지보수
+
+이 컴퓨터의 lofi-j 를 고친 뒤 `sh scripts/export.sh` 로 이 저장소에 옮깁니다. 이 스크립트는 레이아웃 · 테마 · `mods/lofi-j-*` · lofi-j 단축키만 복사하고, 개인 설정(`settings.json`, `shared.json`, `layouts/.state`)은 복사하지 않습니다.
+
+라이선스: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).

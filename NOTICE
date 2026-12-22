@@ -1,0 +1,32 @@
+Lofi-J — Herdr layout, theme and mods
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Derived work
+------------
+
+Agentee (https://github.com/abdh01h/herdr-agentee-theme)
+Copyright 2026 Abdullah (abdh01h), Apache License 2.0.
+
+- mods/lofi-j-* except lofi-j-clock and lofi-j-gitea are copies of Agentee's
+  mods/agentee-* with the mod names changed to lofi-j-*.
+- Agentee's own NOTICE applies to them: lofi-j-spaces, lofi-j-agents-list and
+  lofi-j-new-menu fork Herdr's default spaces, agents and new-menu mods;
+  lofi-j-agents/tokens.mjs derives from Herdr's insights token scanner; icon
+  shapes follow Lucide icons (ISC).
+- layouts/lofi-j.json is a clone of Agentee's layouts/agentee.json.
+
+Herdr (https://github.com/herdrdev/herdr-app), Apache License 2.0.
+
+Changes from Agentee
+--------------------
+
+- lofi-j-tabs: key commands (panels, Git dialog, split-pane next/prev/number,
+  close pane before tab, a confirm before closing a pane or tab running an
+  agent) and a Gitea panel button.
+- lofi-j-chrome: the brand name comes from the layout's props.title.
+- lofi-j-settings: the update check on open is off by default.
+- New: lofi-j-clock (date and 24-hour clock), lofi-j-gitea (open pull
+  requests and issues through the Gitea CLI), themes/lofi-j.json (colours of
+  Ghostty's Dark Modern theme).
+- The layout adds the clock block, the Gitea panel, its own fonts and theme.

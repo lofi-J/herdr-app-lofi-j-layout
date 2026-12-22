@@ -1,0 +1,95 @@
+# Lofi-J
+
+A calm grey workspace for running coding agents next to a Gitea repo: Agentee's
+sidebar, tab strip and tool panel in Ghostty's Dark Modern colours, a serif
+date-and-seconds clock above the spaces, and a Gitea panel that lists the open
+pull requests and issues of the repo you are in.
+
+<!-- preview.png: take it on a public or dummy repo, never on private PRs. -->
+
+## What you see
+
+Left to right: sidebar 256px, work area, tool panel 360px (min 260, max 760).
+Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
+13 for the interface (Herdr's defaults when missing).
+
+1. **Sidebar** (`chrome` `#181818`), top to bottom:
+   - brand bar 40px: a 7px accent square and **Lofi-J**, search, panel and sidebar toggles;
+   - clock (weight 1): `12.22 (火)` in Baskerville 16 `#d0d0d0`, then
+     `11:38:02` in Baskerville 22 semibold `#cccccc`, centred, 10px apart;
+   - SPACES (weight 10) and AGENTS (weight 10), Agentee's lists;
+   - footer 40px: theme settings, Herdr settings, machines, keys.
+2. **Tab strip** 31px: work tabs (spinner while an agent works), `+`, and at
+   the right Files, Agents, System, **Gitea** (pull-request icon) and Git.
+3. **Work area**: the active tab's terminals, split as the person splits them.
+4. **Tool panel**, a stack: Files, Agents, System, Gitea.
+   - **Gitea**: header 30px with a status dot, `Gitea`, `owner/repo`,
+     `updated HH:MM` and a **refresh** button (green `#23d18b` text and icon on
+     a 10% green tint, 20% on hover). Then PULL REQUESTS and ISSUES, each with a
+     count, as cards (`raised` `#2b2b2b`, radius 6, padding 8):
+     - PR: `#1973` medium `#d0d0d0`, a state chip (10px, light 300, 1px
+       border, 14px line): `Review` blue, `Approved` green, `Changes requested`
+       red, `Conflict` red, `Draft` grey; age at the right (`2h`, `8d`); the
+       title wrapping; author and head branch in 11px grey; labels as a dot in
+       the label's Gitea colour plus its name.
+     - Issue: number, age, title, labels, milestone and assignees.
+5. **Status bar** 24px: Agentee's.
+
+Theme `lofi-j`: canvas/chrome `#181818`, surface `#1f1f1f`, raised `#2b2b2b`,
+hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
+`#a6a6a6`, accent `#4daafc`, working `#3b8eea`, blocked `#f14c4c`, done
+`#23d18b`; terminal `#cccccc` on `#1f1f1f` with Dark Modern's 16 ANSI colours.
+
+## How it behaves
+
+- **Clock** redraws every second; the weekday is 日月火水木金土.
+- **Gitea** reads only while its panel shows: on opening, when the focused
+  terminal moves to another folder, every 60 s, and on refresh. A card click
+  opens it in the browser at the origin remote's web address (Gitea's API may
+  answer with an internal one). Errors say what to do: install `gt`, or
+  `gt auth login`.
+- **Closing**: `cmd-w` closes the focused split pane, the tab when it is the
+  last; `cmd-shift-w` the whole tab. A pane or tab with an agent asks first
+  (Herdr's `confirm` dialog); plain shells close at once.
+- **Keys** (section `layout:lofi-j`): `cmd-]`/`[`/`1..9` split panes,
+  `cmd-shift-]`/`[`/`1..9` tabs, `cmd-\` / `cmd--` split right / down,
+  `cmd-shift-e`/`a`/`s`/`i` Files/Agents/System/Gitea, `cmd-g` Git on Changes,
+  `cmd-shift-g` Git.
+
+## Built from
+
+- `layouts/lofi-j.json`: Agentee's tree (`root` row → `sidebar` column,
+  `work` column with `tabs`, `work-body` row of `main` + `panel` →
+  `panel-body` stack, `status`), plus the `clock` block between `brand` and
+  `spaces` and `panel-gitea` in the stack. `brand` props `{role, title}`.
+- Mods: Agentee's 13 renamed `lofi-j-*`; new `lofi-j-clock` and `lofi-j-gitea`.
+- `lofi-j-tabs` takes key commands through `nextCommand()`: `files`,
+  `agents`, `system`, `gitea`, `git`, `git-changes`, `pane-next`,
+  `pane-prev`, `pane-1..9`, `close`, `close-tab`. It is always shown, which
+  is why the commands live there.
+- `lofi-j-gitea` uses `exec` for `git rev-parse`, `git remote get-url`,
+  `gt pr list --json …`, `gt issue list --json …`, `open`.
+- Shared state and settings keep Agentee's names (`agentee.*`,
+  `agentee-settings.json`).
+
+## Watch out
+
+- `line_height(14)` is a multiplier: use `"14px"`.
+- A bare `#123abc` colour plus two hex digits (`1a`, `33`) is how the refresh
+  tint is made.
+- `gt … --json` can print "more results available" after the array; parse
+  from the first `[` to the last `]`.
+- The layout's `theme` loses to a theme picked before; `app.theme lofi-j`
+  sets the pick.
+- `<mod>.<command>` reaches only shown copies; a hidden stack child gets none.
+- Split pane order is the app's pane order, not screen position.
+
+## Done when
+
+1. `herdr-app check` passes for every `mods/lofi-j-*`.
+2. `herdr-app status` shows `"layout": "lofi-j"`, `"errors": []`.
+3. The clock shows `MM.DD (曜)` and seconds that change.
+4. In a Gitea repo with `gt` logged in, `cmd-shift-i` lists the open PRs and
+   issues, and a click opens one in the browser.
+5. Without `gt`, the Gitea panel shows the install message instead of a list.
+6. `cmd-w` on a tab running an agent opens the confirm dialog.
