@@ -30,9 +30,12 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      - PR: `#1973` medium `#d0d0d0`, a state chip (10px, light 300, 1px
        border, 14px line): `Review` blue, `Approved` green, `Changes requested`
        red, `Conflict` red, `Draft` grey; age at the right (`2h`, `8d`); the
-       title wrapping; author and head branch in 11px grey; labels as a dot in
+       title wrapping; the author (profile picture + name, as below) and the head branch in 11px grey; labels as a dot in
        the label's Gitea colour plus its name.
-     - Issue: number, age, title, labels, milestone and assignees.
+     - Issue: number, age, title, labels and milestone.
+     - Assignees (PR and issue), after the number / state chip: a 14px round
+       profile picture and the name in 11px `#d0d0d0`, 8px between people;
+       the person icon on a `selected` circle until the picture is on disk.
 5. **Status bar** 24px: Agentee's.
 
 Theme `lofi-j`: canvas/chrome `#181818`, surface `#1f1f1f`, raised `#2b2b2b`,
@@ -68,13 +71,20 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   `pane-prev`, `pane-1..9`, `close`, `close-tab`. It is always shown, which
   is why the commands live there.
 - `lofi-j-gitea` uses `exec` for `git rev-parse`, `git remote get-url`,
-  `gt pr list --json …`, `gt issue list --json …`, `open`.
+  `gt pr list --json …`, `gt issue list --json …`, `gt api
+  repos/{owner}/{repo}/assignees` (avatar_url per login; `gt api users/<login>` for an author
+  not in it), `curl` (each picture
+  once, to `data/lofi-j-gitea/avatars/<host>-<login>.png`) and `open`.
+  Pictures go under `data/`, not `mods/`: a file saved under `mods/` reloads it.
+  `image()` / `AvatarImage` draw only files inside the Herdr home.
 - Shared state and settings keep Agentee's names (`agentee.*`,
   `agentee-settings.json`).
 
 ## Watch out
 
 - `line_height(14)` is a multiplier: use `"14px"`.
+- `rounded_full().overflow_hidden()` on the `Avatar` does not clip the picture:
+  put `rounded_full()` on the `AvatarImage` too.
 - A bare `#123abc` colour plus two hex digits (`1a`, `33`) is how the refresh
   tint is made.
 - `gt … --json` can print "more results available" after the array; parse

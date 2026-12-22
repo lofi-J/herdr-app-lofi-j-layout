@@ -2,12 +2,12 @@
 // read with the Gitea CLI (`gt`, already logged in). Read-only: a click opens
 // the PR or issue in the browser. Shown in the right panel (panel-gitea).
 import { View, div, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
-import { exec, focused, spaces, home, theme, layout, checking, settings } from "herdr";
+import { h_flex, v_flex, Avatar, AvatarImage } from "gpui-base";
+import { exec, focused, spaces, home, theme, layout, checking, settings, appHome } from "herdr";
 
 const REFRESH_MS = 60_000;
 const LIMIT = "30";
-const PR_FIELDS = "number,title,draft,review_decision,mergeable,author,head,labels,updated_at,url";
+const PR_FIELDS = "number,title,draft,review_decision,mergeable,author,assignees,head,labels,updated_at,url";
 const ISSUE_FIELDS = "number,title,labels,milestone,assignees,updated_at,url";
 
 function find(node, id) {
@@ -79,6 +79,12 @@ function failure(message, host) {
   return { kind: "error", title: "불러오지 못했습니다", detail: first || "알 수 없는 오류", hint: null };
 }
 
+// Profile pictures: fetched once per person into the Herdr home (image() only
+// draws files there), under data/ so saving them never reloads a mod.
+const AVATAR_DIR = "data/lofi-j-gitea/avatars";
+const safe = (s) => String(s).replace(/[^A-Za-z0-9._-]/g, "_");
+const loginOf = (a) => (typeof a === "string" ? a : a?.login ?? a?.username);
+
 const two = (n) => String(n).padStart(2, "0");
 const clock = (at) => { const d = new Date(at); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
 
@@ -92,6 +98,9 @@ export default class Gitea extends View {
     this.loading = false;
     this.at = 0;
     this.cwd = null;
+    this.avatars = {};      // "host/login" -> path under the Herdr home, once on disk
+    this.avatarUrls = {};   // "host/login" -> avatar_url, from the repo's assignees
+    this.avatarRepos = new Set();
     if (checking()) return;
     cx.timer.every(3000, (cx) => {
       if (!panelShown()) return;
@@ -136,6 +145,7 @@ export default class Gitea extends View {
         this.prs = parseList(prs.stdout);
         this.issues = parseList(issues.stdout);
         next = { kind: "ready" };
+        await this.fetchAvatars(root, host);
       } catch (reason) {
         next = failure(reason?.message ?? reason, host);
       } finally {
@@ -147,6 +157,45 @@ export default class Gitea extends View {
         cx.notify();
       }
     });
+  }
+
+  // One `gt api …/assignees` per repo gives every assignable person's picture;
+  // each picture is downloaded once and kept. Failures just leave the icon.
+  async fetchAvatars(root, host) {
+    if (!host) return;
+    const people = new Set([
+      ...[...this.prs, ...this.issues].flatMap((x) => (x.assignees ?? []).map(loginOf)),
+      ...this.prs.map((pr) => loginOf(pr.author)),
+    ].filter(Boolean));
+    const missing = [...people].filter((l) => !this.avatars[`${host}/${l}`]);
+    if (!missing.length) return;
+    try {
+      if (!this.avatarRepos.has(root) || missing.some((l) => !this.avatarUrls[`${host}/${l}`])) {
+        this.avatarRepos.add(root);
+        const r = await exec("gt", ["api", "repos/{owner}/{repo}/assignees"], { cwd: root, timeout: 15_000 });
+        if (r.code === 0) for (const u of parseList(r.stdout)) if (u?.login && u.avatar_url) this.avatarUrls[`${host}/${u.login}`] = u.avatar_url;
+      }
+      // Authors who can't be assigned aren't in that list: ask for them one by one.
+      for (const login of missing) {
+        if (this.avatarUrls[`${host}/${login}`]) continue;
+        const u = await exec("gt", ["api", `users/${encodeURIComponent(login)}`], { cwd: root, timeout: 10_000 });
+        if (u.code !== 0) continue;
+        try { const j = JSON.parse(u.stdout); if (j?.avatar_url) this.avatarUrls[`${host}/${login}`] = j.avatar_url; } catch {}
+      }
+      const dir = `${appHome()}/${AVATAR_DIR}`;
+      await exec("mkdir", ["-p", dir]);
+      for (const login of missing) {
+        const key = `${host}/${login}`, url = this.avatarUrls[key];
+        if (!url) continue;
+        const name = `${safe(host)}-${safe(login)}.png`;
+        const have = await exec("test", ["-s", `${dir}/${name}`]);
+        const got = have.code === 0 ? have
+          : await exec("curl", ["-fsSL", "--max-time", "10", "-o", `${dir}/${name}`, `${url}${url.includes("?") ? "&" : "?"}size=64`]);
+        if (got.code === 0) this.avatars[key] = `${AVATAR_DIR}/${name}`;
+      }
+    } catch {
+      // No picture: the person icon stays.
+    }
   }
 
   open(url) {
@@ -222,6 +271,25 @@ export default class Gitea extends View {
     return div().px(5).rounded(3).border_1().border_color(color).text_size(10).line_height("14px").font_weight(300).text_color(color).child(text);
   }
 
+  // A person: a small round picture (or the person icon until it is on disk)
+  // and the name.
+  person(t, name) {
+    const host = this.base ? this.base.split("/")[2] : "";
+    const path = this.avatars[`${host}/${name}`];
+    const face = path
+      ? Avatar.new().w(14).h(14).rounded_full().overflow_hidden().bg(t.selected).image(AvatarImage.new(path).size_full().rounded_full())
+      : div().w(14).h(14).rounded_full().bg(t.selected).flex().items_center().justify_center()
+        .child(svg("mods/lofi-j-gitea/icons/user.svg").size(10).text_color(t.muted));
+    return h_flex().flex_none().items_center().gap(4).child(face).child(div().text_size(11).text_color(t.muted).child(name));
+  }
+
+  // Who it is assigned to, or nothing when unassigned.
+  assignees(t, item) {
+    const names = (item.assignees ?? []).map(loginOf).filter(Boolean);
+    if (!names.length) return null;
+    return h_flex().flex_none().items_center().gap(8).children(names.map((name) => this.person(t, name)));
+  }
+
   labels(t, item) {
     return (item.labels ?? []).map((l) => h_flex().items_center().gap(4)
       .child(div().w(7).h(7).rounded_full().bg(`#${l.color || "888888"}`))
@@ -245,21 +313,24 @@ export default class Gitea extends View {
       h_flex().w_full().items_center().gap(6)
         .child(div().font_medium().text_color(t.muted).child(`#${pr.number}`))
         .child(this.chip(t, state[0], state[1]))
+        .when(Boolean(this.assignees(t, pr)), (el) => el.child(this.assignees(t, pr)))
         .child(div().flex_1())
         .child(div().text_size(11).text_color(t.dim).child(ago(pr.updated_at))),
       div().w_full().whitespace_normal().text_color(t.foreground).child(pr.title ?? ""),
       h_flex().w_full().min_w(0).items_center().gap(6).text_size(11).text_color(t.dim)
-        .child(div().flex_none().child(pr.author ?? ""))
+        .when(Boolean(loginOf(pr.author)), (el) => el.child(this.person(t, loginOf(pr.author))))
         .child(div().min_w(0).truncate().child(pr.head ?? "")),
       ...((pr.labels ?? []).length ? [h_flex().w_full().flex_wrap().items_center().gap(8).children(this.labels(t, pr))] : []),
     ]);
   }
 
   issueRow(t, issue) {
-    const meta = [issue.milestone?.title, ...(issue.assignees ?? []).map((a) => (typeof a === "string" ? a : a?.login ?? a?.username))].filter(Boolean);
+    const meta = [issue.milestone?.title].filter(Boolean);
+    const who = this.assignees(t, issue);
     return this.card(t, `lofi-j-gitea-issue-${issue.number}`, link(this.base, issue, "issues"), [
       h_flex().w_full().items_center().gap(6)
         .child(div().font_medium().text_color(t.muted).child(`#${issue.number}`))
+        .when(Boolean(who), (el) => el.child(who))
         .child(div().flex_1())
         .child(div().text_size(11).text_color(t.dim).child(ago(issue.updated_at))),
       div().w_full().whitespace_normal().text_color(t.foreground).child(issue.title ?? ""),

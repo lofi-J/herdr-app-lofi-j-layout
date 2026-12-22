@@ -75,7 +75,9 @@ and issues. Do not claim it works unless you saw it.
 
 - `lofi-j-gitea` runs `gt pr list` / `gt issue list` (read-only) in the focused
   terminal's repo, every 60 s while its panel is open; a click runs `open <url>`.
-  It never sees the token: `gt` keeps it.
+  For assignees it runs `gt api repos/{owner}/{repo}/assignees` once per repo and
+  downloads each person's picture once with `curl` into
+  `<home>/data/lofi-j-gitea/avatars/`. It never sees the token: `gt` keeps it.
 - `lofi-j-agents` reads `~/.claude/projects/**` and `~/.codex/sessions/**`
   with Node to count tokens, locally.
 - `lofi-j-git`, `-status`, `-spaces`, `-explorer` run read-only `git`
