@@ -17,7 +17,9 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
    - brand bar 40px: a 7px accent square and **Lofi-J**, search, panel and sidebar toggles;
    - clock (weight 1): `12.22 (火)` in Baskerville 16 `#d0d0d0`, then
      `11:38:02` in Baskerville 22 semibold `#cccccc`, centred, 10px apart;
-   - SPACES (weight 10) and AGENTS (weight 10), Agentee's lists;
+   - SPACES and AGENTS, Agentee's lists, half each to start (min 90px). Drag
+     the line between them to change the split (it turns `accent` under the
+     pointer); a list longer than its part scrolls;
    - footer 40px: theme settings, Herdr settings, machines, keys.
 2. **Tab strip** 31px: work tabs (spinner while an agent works), `+`, and at
    the right Files, Agents, System, **Gitea** (pull-request icon) and Git.
@@ -64,7 +66,10 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
 - `layouts/lofi-j.json`: Agentee's tree (`root` row → `sidebar` column,
   `work` column with `tabs`, `work-body` row of `main` + `panel` →
   `panel-body` stack, `status`), plus the `clock` block between `brand` and
-  `spaces` and `panel-gitea` in the stack. `brand` props `{role, title}`.
+  the lists, a `lists` column (weight 20) around `spaces` and `agents`, and
+  `panel-gitea` in the stack. Only `lists` is `resizable`; `sidebar` is not, so
+  the brand bar, clock and footer keep their heights. `lists` draws the line,
+  not `lofi-j-agents-list`. `brand` props `{role, title}`.
 - Mods: Agentee's 13 renamed `lofi-j-*`; new `lofi-j-clock` and `lofi-j-gitea`.
 - `lofi-j-tabs` takes key commands through `nextCommand()`: `files`,
   `agents`, `system`, `gitea`, `git`, `git-changes`, `pane-next`,

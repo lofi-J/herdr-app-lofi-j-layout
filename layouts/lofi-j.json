@@ -37,26 +37,43 @@
           "min": 28
         },
         {
-          "id": "spaces",
-          "type": "block",
-          "content": {
-            "mod": "lofi-j-spaces"
-          },
+          "id": "lists",
+          "type": "column",
+          "children": [
+            {
+              "id": "spaces",
+              "type": "block",
+              "content": {
+                "mod": "lofi-j-spaces"
+              },
+              "size": {
+                "weight": 10
+              },
+              "min": 90
+            },
+            {
+              "id": "agents",
+              "type": "block",
+              "content": {
+                "mod": "lofi-j-agents-list"
+              },
+              "size": {
+                "weight": 10
+              },
+              "min": 90
+            }
+          ],
           "size": {
-            "weight": 10
+            "weight": 20
           },
-          "min": 90
-        },
-        {
-          "id": "agents",
-          "type": "block",
-          "content": {
-            "mod": "lofi-j-agents-list"
-          },
-          "size": {
-            "weight": 10
-          },
-          "min": 90
+          "min": 181,
+          "resizable": true,
+          "divider": {
+            "width": 1,
+            "color": "border",
+            "hover": "accent",
+            "active": "accent"
+          }
         },
         {
           "id": "sidebar-footer",
