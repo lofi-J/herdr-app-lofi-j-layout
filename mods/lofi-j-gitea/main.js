@@ -3,7 +3,7 @@
 // the PR or issue in the browser. Shown in the right panel (panel-gitea).
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { exec, focused, spaces, home, theme, layout, checking } from "herdr";
+import { exec, focused, spaces, home, theme, layout, checking, settings } from "herdr";
 
 const REFRESH_MS = 60_000;
 const LIMIT = "30";
@@ -59,13 +59,24 @@ function ago(iso) {
   return `${Math.round(h / 24)}d`;
 }
 
-// What to do next, for the failures a first install hits.
-function explain(message) {
-  if (/ENOENT|No such file|not found|cannot find|command not found|os error 2/i.test(message))
-    return "gt (Gitea CLI) 를 찾지 못했습니다. https://gitea.com/gitea/cli 에서 설치하고 PATH 에 넣은 뒤 refresh 를 누르세요.";
-  if (/401|403|unauthori[sz]ed|forbidden|not logged|no (auth|token|host)|login/i.test(message))
-    return "gt 로그인이 필요합니다. 터미널에서 `gt auth login` 으로 이 저장소의 Gitea 주소와 access token 을 등록하세요. (" + message.split("\n")[0] + ")";
-  return message;
+// Hosts that are never Gitea: a repo there is "nothing to show", not a failure.
+const NOT_GITEA = /(^|\.)(github\.com|gitlab\.com|bitbucket\.org)$/i;
+
+// The panel is in one of: loading (first read), none (this folder has no Gitea
+// repo: neutral), setup (gt is missing or not logged in: amber), error (gt or
+// the network failed: red), ready (lists, maybe empty).
+function none(title, detail) { return { kind: "none", title, detail }; }
+function failure(message, host) {
+  const first = String(message ?? "").split("\n").find((l) => l.trim()) ?? "";
+  if (/ENOENT|No such file|command not found|os error 2|cannot find/i.test(first))
+    return { kind: "setup", title: "gt (Gitea CLI) 가 없습니다", detail: "https://gitea.com/gitea/cli 에서 설치하고 PATH 에 넣은 뒤 refresh 를 누르세요.", hint: "gt --version" };
+  if (/repository required/i.test(first))
+    return none("원격 저장소가 없습니다", "이 저장소에는 origin 이 없어 Gitea 에서 PR · 이슈를 찾을 수 없습니다.");
+  if (/no account for|not logged|401|unauthori[sz]ed|token/i.test(first))
+    return { kind: "setup", title: "gt 로그인이 필요합니다", detail: `${host ?? "이 Gitea"} 에 로그인된 계정이 없습니다. 터미널에서 로그인한 뒤 refresh 를 누르세요.`, hint: host ? `gt auth login --host ${host}` : "gt auth login" };
+  if (/403|forbidden/i.test(first))
+    return { kind: "setup", title: "권한이 없습니다", detail: "access token 에 read:repository · read:issue 권한이 있는지 확인하세요.", hint: first };
+  return { kind: "error", title: "불러오지 못했습니다", detail: first || "알 수 없는 오류", hint: null };
 }
 
 const two = (n) => String(n).padStart(2, "0");
@@ -77,7 +88,7 @@ export default class Gitea extends View {
     this.issues = [];
     this.repo = null;
     this.base = null;
-    this.error = "";
+    this.state = { kind: "loading" };
     this.loading = false;
     this.at = 0;
     this.cwd = null;
@@ -100,25 +111,37 @@ export default class Gitea extends View {
     this.cwd = cwd;
     cx.notify();
     cx.spawn(async (cx) => {
+      let next = null, host = null;
       try {
         const top = await exec("git", ["-C", cwd, "rev-parse", "--show-toplevel"]);
-        if (top.code !== 0) throw new Error("이 폴더는 git 저장소가 아닙니다");
+        if (top.code !== 0) {
+          this.repo = cwd.split("/").filter(Boolean).pop() ?? cwd;
+          this.base = null;
+          next = none("git 저장소가 아닌 폴더입니다", "Gitea 저장소 안에 있는 터미널을 고르면 그 저장소의 PR · 이슈가 보입니다.");
+          return;
+        }
         const root = top.stdout.trim();
         const origin = await exec("git", ["-C", root, "remote", "get-url", "origin"]);
         this.base = origin.code === 0 ? webBase(origin.stdout) : null;
         this.repo = this.base ? this.base.split("/").slice(-2).join("/") : root.split("/").pop();
+        host = this.base ? this.base.split("/")[2] : null;
+        if (origin.code !== 0) { next = none("원격 저장소가 없습니다", "이 저장소에는 origin 이 없어 Gitea 에서 PR · 이슈를 찾을 수 없습니다."); return; }
+        if (host && NOT_GITEA.test(host.split(":")[0])) { next = none("Gitea 저장소가 아닙니다", `origin 이 ${host.split(":")[0]} 를 가리킵니다. 이 패널은 Gitea 저장소만 보여 줍니다.`); return; }
         const [prs, issues] = await Promise.all([
           exec("gt", ["pr", "list", "-L", LIMIT, "--json", PR_FIELDS], { cwd: root, timeout: 20_000 }),
           exec("gt", ["issue", "list", "-L", LIMIT, "--json", ISSUE_FIELDS], { cwd: root, timeout: 20_000 }),
         ]);
-        if (prs.code !== 0) throw new Error((prs.stderr || prs.stdout || "gt pr list failed").split("\n")[0]);
-        if (issues.code !== 0) throw new Error((issues.stderr || issues.stdout || "gt issue list failed").split("\n")[0]);
+        const bad = [prs, issues].find((r) => r.code !== 0 || /^\s*Error:/m.test(r.stderr ?? ""));
+        if (bad && !String(bad.stdout ?? "").includes("[")) { next = failure(bad.stderr || bad.stdout, host); return; }
         this.prs = parseList(prs.stdout);
         this.issues = parseList(issues.stdout);
-        this.error = "";
+        next = { kind: "ready" };
       } catch (reason) {
-        this.error = explain(String(reason?.message ?? reason)).slice(0, 300);
+        next = failure(reason?.message ?? reason, host);
       } finally {
+        // A folder with nothing to show drops the last repo's lists.
+        if (next && next.kind !== "ready") { this.prs = []; this.issues = []; }
+        if (next) this.state = next;
         this.loading = false;
         this.at = Date.now();
         cx.notify();
@@ -135,17 +158,21 @@ export default class Gitea extends View {
     return v_flex().id("lofi-j-gitea-root").size_full().bg(t.surface).text_size(12)
       .child(this.header(t, cx))
       .child(div().id("lofi-j-gitea-scroll").flex_1().min_h(0).overflow_y_scrollbar()
-        .child(v_flex().w_full().p(8).gap(10)
-          .when(Boolean(this.error), (el) => el.child(div().p(8).rounded(6).bg(t.raised).text_color(t.blocked).child(this.error)))
-          .child(this.section(t, "Pull requests", this.prs.length, this.prs.map((pr) => this.prRow(t, pr))))
-          .child(this.section(t, "Issues", this.issues.length, this.issues.map((issue) => this.issueRow(t, issue))))));
+        .child(this.state.kind === "ready"
+          ? v_flex().w_full().p(8).gap(10)
+            .child(this.section(t, "Pull requests", this.prs.map((pr) => this.prRow(t, pr)), "열린 PR 이 없습니다"))
+            .child(this.section(t, "Issues", this.issues.map((issue) => this.issueRow(t, issue)), "열린 이슈가 없습니다"))
+          : this.notice(t)));
   }
 
   header(t, cx) {
     const status = this.loading ? "불러오는 중…" : this.at ? `updated ${clock(this.at)}` : "";
     return h_flex().flex_none().w_full().h(30).px(9).items_center().justify_between().bg(t.surface).border_b(1).border_color(t.border)
       .child(h_flex().min_w(0).items_center().gap(6)
-        .child(div().w(6).h(6).rounded_full().bg(this.error ? t.blocked : this.loading ? t.working : t.done))
+        .child(div().w(6).h(6).rounded_full().bg(this.loading ? t.working
+          : this.state.kind === "error" ? t.blocked
+          : this.state.kind === "setup" ? (t.ansi3 ?? "#e5e510")
+          : this.state.kind === "none" ? t.dim : t.done))
         .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Gitea"))
         .child(div().min_w(0).truncate().text_size(11).text_color(t.dim).child(this.repo ?? "")))
       .child(h_flex().items_center().gap(6)
@@ -158,13 +185,37 @@ export default class Gitea extends View {
           .child("refresh")));
   }
 
-  section(t, title, count, rows) {
+  section(t, title, rows, empty) {
     return v_flex().w_full().gap(4)
       .child(h_flex().items_center().gap(6).px(2)
         .child(div().text_size(11).font_semibold().text_color(t.muted).child(title.toUpperCase()))
-        .child(div().px(5).rounded(4).bg(t.raised).text_size(11).text_color(t.dim).child(String(count))))
-      .when(rows.length === 0, (el) => el.child(div().px(2).text_size(12).text_color(t.dim).child(this.loading ? "…" : "없음")))
+        .child(div().px(5).rounded(4).bg(t.raised).text_size(11).text_color(t.dim).child(String(rows.length))))
+      .when(rows.length === 0, (el) => el.child(
+        h_flex().w_full().items_center().gap(6).p(8).rounded(6).border_1().border_color(t.border)
+          .child(svg("mods/lofi-j-gitea/icons/check.svg").size(12).text_color(t.dim))
+          .child(div().text_size(12).text_color(t.dim).child(empty))))
       .children(rows);
+  }
+
+  // Everything but the lists: one centred card, its colour saying what kind.
+  notice(t) {
+    const s = this.state;
+    const look = {
+      loading: { icon: "refresh", color: t.dim, title: "불러오는 중…", detail: "" },
+      none: { icon: "folder", color: t.dim },
+      setup: { icon: "key", color: t.ansi3 ?? "#e5e510" },
+      error: { icon: "alert", color: t.blocked },
+    }[s.kind] ?? { icon: "alert", color: t.blocked };
+    const title = s.title ?? look.title, detail = s.detail ?? look.detail;
+    return v_flex().w_full().p(8).child(
+      v_flex().w_full().items_center().gap(8).px(14).py(20).rounded(8)
+        .bg(s.kind === "none" || s.kind === "loading" ? "#00000000" : `${look.color}14`)
+        .border_1().border_color(s.kind === "none" || s.kind === "loading" ? t.border : `${look.color}66`)
+        .child(svg(`mods/lofi-j-gitea/icons/${look.icon}.svg`).size(22).text_color(look.color))
+        .child(div().text_size(13).font_semibold().text_color(s.kind === "none" ? t.muted : look.color).child(title))
+        .when(Boolean(detail), (el) => el.child(div().w_full().whitespace_normal().text_center().text_size(12).text_color(t.dim).child(detail)))
+        .when(Boolean(s.hint), (el) => el.child(div().px(8).py(3).rounded(5).bg(t.raised).font_family(settings().font_family ?? "monospace").text_size(11).text_color(t.muted).child(s.hint)))
+        .when(s.kind === "error", (el) => el.child(div().text_size(11).text_color(t.dim).child("refresh 로 다시 시도할 수 있습니다"))));
   }
 
   chip(t, text, color) {
