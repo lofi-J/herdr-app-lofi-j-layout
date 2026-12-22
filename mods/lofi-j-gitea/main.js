@@ -2,8 +2,8 @@
 // read with the Gitea CLI (`gt`, already logged in). Read-only: a click opens
 // the PR or issue in the browser. Shown in the right panel (panel-gitea).
 import { View, div, svg } from "gpui-kit";
-import { h_flex, v_flex, Avatar, AvatarImage } from "gpui-base";
-import { exec, focused, spaces, home, theme, layout, checking, settings, appHome } from "herdr";
+import { h_flex, v_flex, Avatar, AvatarImage, Input, InputState } from "gpui-base";
+import { exec, focused, spaces, home, theme, layout, checking, settings, appHome, shared, setShared } from "herdr";
 
 const REFRESH_MS = 60_000;
 const LIMIT = "30";
@@ -32,6 +32,18 @@ function parseList(text) {
   const start = s.indexOf("["), end = s.lastIndexOf("]");
   if (start < 0 || end < start) return [];
   return JSON.parse(s.slice(start, end + 1));
+}
+
+function parseItem(text) {
+  const s = String(text ?? "");
+  return JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
+}
+
+// "#1978", "1978" -> "1978"; "" for nothing typed, null for anything else.
+function wanted(text) {
+  const s = text.trim().replace(/^#/, "");
+  if (!s) return "";
+  return /^\d+$/.test(s) ? s.replace(/^0+/, "") || null : null;
 }
 
 // https://host/owner/repo from the origin remote (credentials dropped). The
@@ -85,6 +97,10 @@ const AVATAR_DIR = "data/lofi-j-gitea/avatars";
 const safe = (s) => String(s).replace(/[^A-Za-z0-9._-]/g, "_");
 const loginOf = (a) => (typeof a === "string" ? a : a?.login ?? a?.username);
 
+// Folded sections by title, kept across restarts.
+const FOLDED_KEY = "lofi-j.gitea.folded";
+const foldedSections = () => shared(FOLDED_KEY) ?? {};
+
 const two = (n) => String(n).padStart(2, "0");
 const clock = (at) => { const d = new Date(at); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
 
@@ -101,6 +117,19 @@ export default class Gitea extends View {
     this.avatars = {};      // "host/login" -> path under the Herdr home, once on disk
     this.avatarUrls = {};   // "host/login" -> avatar_url, from the repo's assignees
     this.avatarRepos = new Set();
+    this.root = null;
+    this.found = null;      // { root, number, kind: "pr" | "issue" | "missing" | "error", item | detail }
+    this.lookups = 0;       // the newest lookup wins
+    this.query = "";
+    this.input = InputState.new({ placeholder: "번호로 PR · 이슈 검색" });
+    this.input.on("change", (_e, cx) => {
+      this.query = this.input.value();
+      const q = this.query;
+      // Wait for the typing to stop before asking the server.
+      cx.timer.after(350, (cx) => { if (this.query === q) this.lookup(cx); });
+      cx.notify();
+    });
+    this.input.on("submit", (_e, cx) => this.lookup(cx));
     if (checking()) return;
     cx.timer.every(3000, (cx) => {
       if (!panelShown()) return;
@@ -130,6 +159,7 @@ export default class Gitea extends View {
           return;
         }
         const root = top.stdout.trim();
+        this.root = root;
         const origin = await exec("git", ["-C", root, "remote", "get-url", "origin"]);
         this.base = origin.code === 0 ? webBase(origin.stdout) : null;
         this.repo = this.base ? this.base.split("/").slice(-2).join("/") : root.split("/").pop();
@@ -154,18 +184,64 @@ export default class Gitea extends View {
         if (next) this.state = next;
         this.loading = false;
         this.at = Date.now();
+        // Another repo, or newer data: the number is looked up again.
+        if (this.state.kind === "ready") this.lookup(cx, true);
         cx.notify();
       }
     });
+  }
+
+  // A number the lists don't have (closed, or past the first ones): asked of the
+  // server. PRs and issues share their numbers, and Gitea's issue says if it's a PR.
+  lookup(cx, again = false) {
+    const number = wanted(this.query), root = this.root;
+    const ticket = ++this.lookups;
+    const listed = [...this.prs, ...this.issues].some((x) => String(x.number) === number);
+    if (!number || !root || this.state.kind !== "ready" || listed) return;
+    const known = this.found?.root === root && this.found.number === number;
+    if (known && !again && this.found.kind !== "error") return;
+    if (!known) this.found = null;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      const host = this.base ? this.base.split("/")[2] : null;
+      const gt = async (args) => {
+        const r = await exec("gt", args, { cwd: root, timeout: 20_000 });
+        if (r.code !== 0) throw new Error(r.stderr || r.stdout);
+        return parseItem(r.stdout);
+      };
+      let found;
+      try {
+        const kind = (await gt(["api", `repos/{owner}/{repo}/issues/${number}`])).pull_request ? "pr" : "issue";
+        const item = await gt([kind, "view", number, "--json", `${kind === "pr" ? PR_FIELDS : ISSUE_FIELDS},state`]);
+        found = { root, number, kind, item };
+      } catch (reason) {
+        const message = String(reason?.message ?? reason);
+        found = /HTTP 404/.test(message) ? { root, number, kind: "missing" }
+          : { root, number, kind: "error", detail: failure(message, host).title };
+      }
+      if (ticket !== this.lookups) return;
+      this.found = found;
+      cx.notify();
+      if (found.item) { await this.fetchAvatars(root, host); cx.notify(); }
+    });
+  }
+
+  clearSearch(cx) {
+    this.input.set_value("");
+    this.query = "";
+    this.found = null;
+    this.lookups++;
+    cx.notify();
   }
 
   // One `gt api …/assignees` per repo gives every assignable person's picture;
   // each picture is downloaded once and kept. Failures just leave the icon.
   async fetchAvatars(root, host) {
     if (!host) return;
+    const items = [...this.prs, ...this.issues, ...(this.found?.item ? [this.found.item] : [])];
     const people = new Set([
-      ...[...this.prs, ...this.issues].flatMap((x) => (x.assignees ?? []).map(loginOf)),
-      ...this.prs.map((pr) => loginOf(pr.author)),
+      ...items.flatMap((x) => (x.assignees ?? []).map(loginOf)),
+      ...items.map((x) => loginOf(x.author)),
     ].filter(Boolean));
     const missing = [...people].filter((l) => !this.avatars[`${host}/${l}`]);
     if (!missing.length) return;
@@ -206,9 +282,10 @@ export default class Gitea extends View {
     const t = theme();
     return v_flex().id("lofi-j-gitea-root").size_full().bg(t.surface).text_size(12)
       .child(this.header(t, cx))
+      .when(this.state.kind === "ready", (el) => el.child(this.searchBar(t)))
       .child(div().id("lofi-j-gitea-scroll").flex_1().min_h(0).overflow_y_scrollbar()
         .child(this.state.kind === "ready"
-          ? v_flex().w_full().p(8).gap(10)
+          ? wanted(this.query) !== "" ? this.results(t) : v_flex().w_full().p(8).gap(10)
             .child(this.section(t, "Pull requests", this.prs.map((pr) => this.prRow(t, pr)), "열린 PR 이 없습니다"))
             .child(this.section(t, "Issues", this.issues.map((issue) => this.issueRow(t, issue)), "열린 이슈가 없습니다"))
           : this.notice(t)));
@@ -234,11 +311,60 @@ export default class Gitea extends View {
           .child("refresh")));
   }
 
+  searchBar(t) {
+    return h_flex().flex_none().mx(8).mt(8).h(28).px(8).gap(6).items_center().rounded(6).border(1).border_color(t.border)
+      .on_key_down((e, cx) => { if (e.key === "escape" && this.query) this.clearSearch(cx); })
+      .child(svg("mods/lofi-j-chrome/icons/search.svg").size(12).flex_none().text_color(t.dim))
+      .child(Input.new(this.input).flex_1().text_size(12).text_color(t.foreground))
+      .when(this.query.length > 0, (el) => el.child(div().id("lofi-j-gitea-search-clear").size(18).flex_none()
+        .flex().items_center().justify_center().rounded(4).text_color(t.dim).tooltip("검색 지우기")
+        .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.clearSearch(cx))
+        .child(svg("mods/lofi-j-tabs/icons/close.svg").size(11))));
+  }
+
+  // The number itself first, then listed ones that start with it. Folding
+  // doesn't apply: a match is always shown.
+  results(t) {
+    const number = wanted(this.query);
+    const line = (text, color = t.dim) => div().w_full().px(4).text_size(12).text_color(color).child(text);
+    const box = v_flex().w_full().p(8).gap(10);
+    if (number === null) return box.child(line("숫자만 입력하세요. 예: 1978 또는 #1978"));
+    const match = (list) => list.filter((x) => String(x.number).startsWith(number))
+      .sort((a, b) => (String(b.number) === number) - (String(a.number) === number));
+    const prs = match(this.prs), issues = match(this.issues);
+    const listed = [...prs, ...issues].some((x) => String(x.number) === number);
+    const found = !listed && this.found?.root === this.root && this.found.number === number ? this.found : null;
+    if (found?.kind === "pr") prs.unshift(found.item);
+    if (found?.kind === "issue") issues.unshift(found.item);
+    const group = (title, rows) => v_flex().w_full().gap(4)
+      .child(div().px(4).text_size(11).font_semibold().text_color(t.muted).child(title)).children(rows);
+    const groups = [
+      ...(prs.length ? [group("PULL REQUESTS", prs.map((x) => this.prRow(t, x)))] : []),
+      ...(issues.length ? [group("ISSUES", issues.map((x) => this.issueRow(t, x)))] : []),
+    ];
+    if (String(issues[0]?.number) === number) groups.reverse();
+    return box
+      .when(!listed && !found, (el) => el.child(line(`#${number} 찾는 중…`)))
+      .when(found?.kind === "missing", (el) => el.child(line(`#${number} 번 PR · 이슈가 없습니다`)))
+      .when(found?.kind === "error", (el) => el.child(line(`#${number}: ${found?.detail} (Enter 로 다시 시도)`, t.blocked)))
+      .children(groups);
+  }
+
+  // The title is a button: folded, only it and the count are left.
   section(t, title, rows, empty) {
-    return v_flex().w_full().gap(4)
-      .child(h_flex().items_center().gap(6).px(2)
+    const folded = Boolean(foldedSections()[title]);
+    const header = h_flex().w_full().child(
+      h_flex().id(`gitea-fold-${title}`).h(20).px(4).gap(6).items_center().rounded(5).cursor_pointer()
+        .hover((s) => s.bg(t.hover)).tooltip(folded ? "펼치기" : "접기")
+        .on_click((_e, cx) => {
+          setShared(FOLDED_KEY, { ...foldedSections(), [title]: !folded });
+          cx.notify();
+        })
         .child(div().text_size(11).font_semibold().text_color(t.muted).child(title.toUpperCase()))
-        .child(div().px(5).rounded(4).bg(t.raised).text_size(11).text_color(t.dim).child(String(rows.length))))
+        .child(div().px(5).rounded(4).bg(t.raised).text_size(11).text_color(t.dim).child(String(rows.length))));
+    if (folded) return header;
+    return v_flex().w_full().gap(4)
+      .child(header)
       .when(rows.length === 0, (el) => el.child(
         h_flex().w_full().items_center().gap(6).p(8).rounded(6).border_1().border_color(t.border)
           .child(svg("mods/lofi-j-gitea/icons/check.svg").size(12).text_color(t.dim))
@@ -304,7 +430,9 @@ export default class Gitea extends View {
   }
 
   prRow(t, pr) {
-    const state = pr.draft ? ["Draft", t.dim]
+    const state = pr.state === "merged" ? ["Merged", t.ansi5 ?? t.accent]
+      : pr.state === "closed" ? ["Closed", t.blocked]
+      : pr.draft ? ["Draft", t.dim]
       : pr.mergeable === false ? ["Conflict", t.blocked]
       : pr.review_decision === "APPROVED" ? ["Approved", t.done]
       : pr.review_decision === "CHANGES_REQUESTED" ? ["Changes requested", t.blocked]
@@ -330,6 +458,7 @@ export default class Gitea extends View {
     return this.card(t, `lofi-j-gitea-issue-${issue.number}`, link(this.base, issue, "issues"), [
       h_flex().w_full().items_center().gap(6)
         .child(div().font_medium().text_color(t.muted).child(`#${issue.number}`))
+        .when(issue.state === "closed", (el) => el.child(this.chip(t, "Closed", t.dim)))
         .when(Boolean(who), (el) => el.child(who))
         .child(div().flex_1())
         .child(div().text_size(11).text_color(t.dim).child(ago(issue.updated_at))),

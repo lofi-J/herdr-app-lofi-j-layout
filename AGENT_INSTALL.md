@@ -74,7 +74,8 @@ and issues. Do not claim it works unless you saw it.
 ## What the mods do (tell the person before installing)
 
 - `lofi-j-gitea` runs `gt pr list` / `gt issue list` (read-only) in the focused
-  terminal's repo, every 60 s while its panel is open; a click runs `open <url>`.
+  terminal's repo, every 60 s while its panel is open, and looks a searched number
+  up with `gt api` / `gt pr view` / `gt issue view` (read-only); a click runs `open <url>`.
   For assignees it runs `gt api repos/{owner}/{repo}/assignees` once per repo and
   downloads each person's picture once with `curl` into
   `<home>/data/lofi-j-gitea/avatars/`. It never sees the token: `gt` keeps it.

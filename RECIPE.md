@@ -35,8 +35,12 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
 4. **Tool panel**, a stack: Files, Agents, System, Gitea.
    - **Gitea**: header 30px with a status dot, `Gitea`, `owner/repo`,
      `updated HH:MM` and a **refresh** button (green `#23d18b` text and icon on
-     a 10% green tint, 20% on hover). Then PULL REQUESTS and ISSUES, each with a
-     count, as cards (`raised` `#2b2b2b`, radius 6, padding 8):
+     a 10% green tint, 20% on hover). A search box takes a number (`1978`,
+     `#1978`): listed cards are filtered as you type, and a number not listed
+     (closed, merged, or past the first 30) is asked of the server, shown with a
+     `Merged` / `Closed` chip; Esc or `×` clears it. Then PULL REQUESTS and ISSUES, each a title
+     button with a count (a click folds the section to that line and back, kept
+     across restarts), as cards (`raised` `#2b2b2b`, radius 6, padding 8):
      - PR: `#1973` medium `#d0d0d0`, a state chip (10px, light 300, 1px
        border, 14px line): `Review` blue, `Approved` green, `Changes requested`
        red, `Conflict` red, `Draft` grey; age at the right (`2h`, `8d`); the
@@ -90,7 +94,9 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   `pane-prev`, `pane-1..9`, `close`, `close-tab`. It is always shown, which
   is why the commands live there.
 - `lofi-j-gitea` uses `exec` for `git rev-parse`, `git remote get-url`,
-  `gt pr list --json …`, `gt issue list --json …`, `gt api
+  `gt pr list --json …`, `gt issue list --json …`, for a searched number
+  `gt api repos/{owner}/{repo}/issues/N` (PRs share the numbers; `pull_request`
+  tells) and `gt pr|issue view N --json …`, `gt api
   repos/{owner}/{repo}/assignees` (avatar_url per login; `gt api users/<login>` for an author
   not in it), `curl` (each picture
   once, to `data/lofi-j-gitea/avatars/<host>-<login>.png`) and `open`.
