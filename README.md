@@ -3,7 +3,7 @@
 [Herdr 앱](https://herdr.dev)용 레이아웃 · 테마 · 확장 기능 묶음입니다. [Agentee](https://github.com/abdh01h/herdr-agentee-theme) 를 바탕으로 만들었습니다.
 
 - 왼쪽 사이드바: 날짜 · 초 단위 시계, Spaces, Agents
-- 오른쪽 패널: Files · Agents · System · **Gitea**(열린 PR · 이슈)
+- 오른쪽 패널: Files · Agents · System · **Gitea**(열린 PR · 이슈) · **Worktrees**(git worktree 목록, 누르면 변경 파일과 diff)
 - 테마: Ghostty `Dark Modern` 색 (`themes/lofi-j.json`)
 - 단축키: `cmd` 는 분할된 칸, `cmd+shift` 는 탭과 패널을 다룹니다 (아래 표)
 
@@ -51,7 +51,7 @@ sh herdr-lofi-j/install.sh
 | `cmd+\` · `cmd+-` | 오른쪽 · 아래로 분할 |
 | `cmd+w` | 지금 칸 닫기 (마지막 칸이면 탭). agent 가 있으면 확인 |
 | `cmd+shift+w` | 탭 닫기. agent 가 있으면 확인 |
-| `cmd+shift+e` · `a` · `s` · `i` | Files · Agents · System · Gitea 패널 |
+| `cmd+shift+e` · `a` · `s` · `i` · `k` | Files · Agents · System · Gitea · Worktrees 패널 |
 | `cmd+g` · `cmd+shift+g` | Git 창 (Changes 탭 · Branches 탭) |
 
 ## 되돌리기

@@ -29,7 +29,8 @@
     "cmd-shift-s": "lofi-j-tabs.system",
     "cmd-shift-w": "lofi-j-tabs.close-tab",
     "cmd-w": "lofi-j-tabs.close",
-    "cmd-shift-i": "lofi-j-tabs.gitea"
+    "cmd-shift-i": "lofi-j-tabs.gitea",
+    "cmd-shift-k": "lofi-j-tabs.worktrees"
   },
   "mod:lofi-j-editor": {
     "ctrl-s": "lofi-j-editor.save",

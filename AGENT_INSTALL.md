@@ -81,6 +81,8 @@ and issues. Do not claim it works unless you saw it.
   `<home>/data/lofi-j-gitea/avatars/`. It never sees the token: `gt` keeps it.
 - `lofi-j-todo` keeps the person's todos in `<home>/data/lofi-j-todo/todos.json`,
   on this machine only. Installing or updating never touches that file.
+- `lofi-j-worktrees` runs read-only `git` (`worktree list`, `status`, `log`, `diff`)
+  in the focused repo's worktrees while its panel or dialog is open.
 - `lofi-j-agents` reads `~/.claude/projects/**` and `~/.codex/sessions/**`
   with Node to count tokens, locally.
 - `lofi-j-git`, `-status`, `-spaces`, `-explorer` run read-only `git`

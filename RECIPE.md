@@ -30,9 +30,10 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      tooltip), the time since it changed and its state;
    - footer 40px: theme settings, Herdr settings, machines, keys.
 2. **Tab strip** 31px: work tabs (spinner while an agent works), `+`, and at
-   the right Files, Agents, System, **Gitea** (pull-request icon) and Git.
+   the right Files, Agents, System, **Gitea** (pull-request icon),
+   **Worktrees** (layers icon) and Git.
 3. **Work area**: the active tab's terminals, split as the person splits them.
-4. **Tool panel**, a stack: Files, Agents, System, Gitea.
+4. **Tool panel**, a stack: Files, Agents, System, Gitea, Worktrees.
    - **Gitea**: header 30px with a status dot, `Gitea`, `owner/repo`,
      `updated HH:MM` and a **refresh** button (green `#23d18b` text and icon on
      a 10% green tint, 20% on hover). A search box takes a number (`1978`,
@@ -50,6 +51,18 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      - Assignees (PR and issue), after the number / state chip: a 14px round
        profile picture and the name in 11px `#d0d0d0`, 8px between people;
        the person icon on a `selected` circle until the picture is on disk.
+   - **Worktrees**: header as Gitea's; a card per git worktree of the focused
+     repo, the main one first, then by last commit: branch, `기본` / `현재` /
+     `잠김` chips, age, last commit, `변경 N` (uncommitted files, `ansi3`),
+     `↑` / `↓` commits against the main worktree, folder. A click opens a dialog
+     (88% of the window): CHANGES at the left (340px: A/M/D, name, folder, +/−),
+     the picked file's diff at the right (old and new line numbers, tinted
+     rows). `커밋 안 한 변경` / `브랜치 전체` choose what it compares with: the last
+     commit, or where the branch left the main worktree's. With nothing
+     uncommitted it opens on the second. A click on a file
+     also copies its full path (`경로 복사됨` for 1.5 s), to paste to an agent; up /
+     down (`k` / `j`) only pick, Esc
+     closes; read again every 5 s.
 5. **Status bar** 24px: Agentee's.
 
 Theme `lofi-j`: canvas/chrome `#181818`, surface `#1f1f1f`, raised `#2b2b2b`,
@@ -70,7 +83,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   (Herdr's `confirm` dialog); plain shells close at once.
 - **Keys** (section `layout:lofi-j`): `cmd-]`/`[`/`1..9` split panes,
   `cmd-shift-]`/`[`/`1..9` tabs, `cmd-\` / `cmd--` split right / down,
-  `cmd-shift-e`/`a`/`s`/`i` Files/Agents/System/Gitea, `cmd-g` Git on Changes,
+  `cmd-shift-e`/`a`/`s`/`i`/`k` Files/Agents/System/Gitea/Worktrees, `cmd-g` Git on Changes,
   `cmd-shift-g` Git.
 
 ## Built from
@@ -79,10 +92,12 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   `work` column with `tabs`, `work-body` row of `main` + `panel` →
   `panel-body` stack, `status`), plus the `clock` block between `brand` and
   the lists, a `lists` column (weight 20) around `todo`, `spaces` and `agents`, and
-  `panel-gitea` in the stack. Only `lists` is `resizable`; `sidebar` is not, so
+  `panel-gitea` and `panel-worktrees` in the stack. Only `lists` is `resizable`; `sidebar` is not, so
   the brand bar, clock and footer keep their heights. `lists` draws the line,
   not `lofi-j-agents-list`. `brand` props `{role, title}`.
-- Mods: Agentee's 13 renamed `lofi-j-*`; new `lofi-j-clock`, `lofi-j-todo` and `lofi-j-gitea`.
+- Mods: Agentee's 13 renamed `lofi-j-*`; new `lofi-j-clock`, `lofi-j-todo`, `lofi-j-gitea` and
+  `lofi-j-worktrees` (one mod for the panel and, with `props.path`, the dialog;
+  `tree.js` holds the git reads and has no herdr imports, so node can run it).
 - `lofi-j-todo` keeps its items in `data/lofi-j-todo/todos.json` in the Herdr
   home: `{ version, items: [{ id, text, done, created, done_at }] }`. Not under
   `mods/`, so an install never replaces it and the export never copies it. Each
@@ -90,7 +105,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   watched, so several windows and outside edits agree. A file it can't read is
   reported and left alone.
 - `lofi-j-tabs` takes key commands through `nextCommand()`: `files`,
-  `agents`, `system`, `gitea`, `git`, `git-changes`, `pane-next`,
+  `agents`, `system`, `gitea`, `worktrees`, `git`, `git-changes`, `pane-next`,
   `pane-prev`, `pane-1..9`, `close`, `close-tab`. It is always shown, which
   is why the commands live there.
 - `lofi-j-gitea` uses `exec` for `git rev-parse`, `git remote get-url`,

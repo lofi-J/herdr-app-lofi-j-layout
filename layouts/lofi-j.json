@@ -183,6 +183,13 @@
                       "content": {
                         "mod": "lofi-j-gitea"
                       }
+                    },
+                    {
+                      "id": "panel-worktrees",
+                      "type": "block",
+                      "content": {
+                        "mod": "lofi-j-worktrees"
+                      }
                     }
                   ],
                   "active": "panel-files"

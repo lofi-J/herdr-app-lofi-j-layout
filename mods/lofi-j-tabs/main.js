@@ -45,6 +45,7 @@ export default class Tabs extends View {
         else if (command === "agents") this.togglePanel("panel-agents");
         else if (command === "system") this.togglePanel("panel-system");
         else if (command === "gitea") this.togglePanel("panel-gitea");
+        else if (command === "worktrees") this.togglePanel("panel-worktrees");
         else if (command === "git") this.openGitDialog(null);
         else if (command === "git-changes") this.openGitDialog("changes");
         else if (command === "close-tab") this.closeTab(focused()?.tab ?? null);
@@ -291,6 +292,7 @@ export default class Tabs extends View {
         .child(panelButton("panel-agents", "bot", "Agents"))
         .child(panelButton("panel-system", "cpu", "System"))
         .child(panelButton("panel-gitea", "pull-request", "Gitea"))
+        .child(panelButton("panel-worktrees", "layers", "Worktrees"))
         .child(div().id("top-git").size(26).flex_none().flex().items_center().justify_center().rounded(6).relative()
           .text_color(t.dim).cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground)).tooltip(gitTip)
           .on_mouse_down("left", stop).on_click(() => openGit())
