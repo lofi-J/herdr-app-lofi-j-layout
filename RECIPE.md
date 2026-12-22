@@ -25,7 +25,9 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      alone (28px) and back to the size it had;
    - SPACES and AGENTS (weight 10 each), Agentee's lists. SPACES and AGENTS are
      min 90px, TODO 28px (under 60px it shows folded); drag a line between them to change the split (it
-     turns `accent` under the pointer); a list longer than its part scrolls;
+     turns `accent` under the pointer); a list longer than its part scrolls.
+     An AGENTS row is the agent's icon, the session's name (its space in the
+     tooltip), the time since it changed and its state;
    - footer 40px: theme settings, Herdr settings, machines, keys.
 2. **Tab strip** 31px: work tabs (spinner while an agent works), `+`, and at
    the right Files, Agents, System, **Gitea** (pull-request icon) and Git.

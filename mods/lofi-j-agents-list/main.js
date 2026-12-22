@@ -269,9 +269,8 @@ export default class Agents extends View {
         .when(!open, (el) => el.child(String(subs.length)));
     };
 
-    // A row reads "space \u00b7 detail": the detail is a tab someone named or the
-    // agent's own title, never an automatic tab number unless two rows would
-    // otherwise read the same.
+    // A row reads as its session: a tab someone named or the agent's own title,
+    // never an automatic tab number unless two rows would otherwise read the same.
     const tabs = spaces().flatMap(s => s.tabs);
     const label = (a) => {
       const tab = tabs.find(tab => tab.id === a.tab);
@@ -322,10 +321,14 @@ export default class Agents extends View {
           cx.notify();
         })
         .child(svg(`mods/workspace-chrome/${isPinned ? "pin-off" : "pin"}.svg`).size(13));
-      // Under a space header the space goes without saying; an automatic tab number says nothing.
-      // Without a space header above (priority, pinned) the row names its space.
+      // Only the session's name; its space is in the tooltip. A session without a
+      // name reads as its space (with the tab number when that tells rows apart),
+      // or as its program under a space header.
       const full = byPriority || isPinned;
-      const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
+      const named = more && !/^\d+$/.test(more);
+      const name = named ? more
+        : full ? [a.space_name, more].filter(Boolean).join(" ") || label(a)
+        : a.program?.name || label(a);
       return h_flex()
         .id(`ag-${a.address}`)
         .px(6)
@@ -351,9 +354,8 @@ export default class Agents extends View {
             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
             cx.notify();
           })).child(pic)))
-        .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
-          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
+        .child(div().id(`ag-name-${a.address}`).flex_1().min_w(0).truncate().text_color(idle ? t.muted : t.foreground)
+          .tooltip(named && a.space_name ? `${name} \u00b7 ${a.space_name}` : name).child(name))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
