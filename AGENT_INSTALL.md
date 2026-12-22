@@ -78,6 +78,8 @@ and issues. Do not claim it works unless you saw it.
   For assignees it runs `gt api repos/{owner}/{repo}/assignees` once per repo and
   downloads each person's picture once with `curl` into
   `<home>/data/lofi-j-gitea/avatars/`. It never sees the token: `gt` keeps it.
+- `lofi-j-todo` keeps the person's todos in `<home>/data/lofi-j-todo/todos.json`,
+  on this machine only. Installing or updating never touches that file.
 - `lofi-j-agents` reads `~/.claude/projects/**` and `~/.codex/sessions/**`
   with Node to count tokens, locally.
 - `lofi-j-git`, `-status`, `-spaces`, `-explorer` run read-only `git`
@@ -93,4 +95,5 @@ and issues. Do not claim it works unless you saw it.
 Restore the `*.bak-<time>` copies, delete `layouts/lofi-j.*`,
 `themes/lofi-j.json` and `mods/lofi-j-*`, remove the `layout:lofi-j` and
 `mod:lofi-j-editor` sections from `keys.json`, and `ctrl-shift-l` to another
-layout.
+layout. The todos stay in `data/lofi-j-todo/`; delete that folder only if the
+person asks.

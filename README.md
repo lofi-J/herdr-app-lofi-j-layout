@@ -60,6 +60,6 @@ sh herdr-lofi-j/install.sh
 
 ## 유지보수
 
-이 컴퓨터의 lofi-j 를 고친 뒤 `sh scripts/export.sh` 로 이 저장소에 옮깁니다. 이 스크립트는 레이아웃 · 테마 · `mods/lofi-j-*` · lofi-j 단축키만 복사하고, 개인 설정(`settings.json`, `shared.json`, `layouts/.state`)은 복사하지 않습니다.
+이 컴퓨터의 lofi-j 를 고친 뒤 `sh scripts/export.sh` 로 이 저장소에 옮깁니다. 이 스크립트는 레이아웃 · 테마 · `mods/lofi-j-*` · lofi-j 단축키만 복사하고, 개인 설정(`settings.json`, `shared.json`, `layouts/.state`)과 TODO(`data/lofi-j-todo/todos.json`)는 복사하지 않습니다.
 
 라이선스: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).

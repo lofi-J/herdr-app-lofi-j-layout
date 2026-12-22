@@ -41,6 +41,17 @@
           "type": "column",
           "children": [
             {
+              "id": "todo",
+              "type": "block",
+              "content": {
+                "mod": "lofi-j-todo"
+              },
+              "size": {
+                "weight": 7
+              },
+              "min": 28
+            },
+            {
               "id": "spaces",
               "type": "block",
               "content": {
@@ -66,7 +77,7 @@
           "size": {
             "weight": 20
           },
-          "min": 181,
+          "min": 210,
           "resizable": true,
           "divider": {
             "width": 1,
