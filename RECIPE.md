@@ -62,7 +62,9 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      uncommitted it opens on the second. A click on a file
      also copies its full path (`경로 복사됨` for 1.5 s), to paste to an agent; up /
      down (`k` / `j`) only pick, Esc
-     closes; read again every 5 s.
+     closes; it follows saves and commits at once (`watchFolder`
+     on the worktree and its git folder, git-ignored paths skipped), and reads
+     every 5 s where it can't watch.
 5. **Status bar** 24px: Agentee's.
 
 Theme `lofi-j`: canvas/chrome `#181818`, surface `#1f1f1f`, raised `#2b2b2b`,

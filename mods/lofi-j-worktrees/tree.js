@@ -85,6 +85,15 @@ export async function changedFiles(git, cwd, base) {
   return [...files.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
+// Whether changed paths can show in a diff: not when git ignores them all (a
+// dev server writing its cache). When git can't say, they can.
+export async function matters(git, cwd, paths) {
+  if (!paths.length || paths.length > 100 || paths.some((p) => /[\\/]\.git([\\/]|$)/.test(p))) return paths.length > 0;
+  // check-ignore refuses --literal-pathspecs.
+  const r = await git(cwd, ["--no-optional-locks", "check-ignore", "--", ...paths]);
+  return r.code !== 0 || r.stdout.split("\n").filter(Boolean).length < paths.length;
+}
+
 // Text draws a tab as nothing: pad each to the next 4-column stop.
 const untab = (text) => text.replace(/[^\t]*\t/g, (s) => s.slice(0, -1).padEnd((s.length - 1) - (s.length - 1) % 4 + 4));
 const clip = (text) => (text.length > 2000 ? `${text.slice(0, 2000)}… (줄이 길어 잘랐습니다)` : text);

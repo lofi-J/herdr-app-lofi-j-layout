@@ -3,11 +3,13 @@
 // the changed files at the left, the picked file's diff beside them. Read-only.
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, Scrollbar, v_virtual_list } from "gpui-base";
-import { exec, focused, spaces, home, theme, layout, settings, window, props, openOverlay, closeOverlay, checking } from "herdr";
-import { listWorktrees, summary, baseOf, changedFiles, fileDiff, diffRows, ago, MAX_FILES } from "./tree.js";
+import { exec, focused, spaces, home, theme, layout, settings, window, props, openOverlay, closeOverlay, checking, watchFolder } from "herdr";
+import { listWorktrees, summary, baseOf, changedFiles, fileDiff, diffRows, matters, ago, MAX_FILES } from "./tree.js";
 
 const REFRESH_MS = 10_000;
-const DIALOG_REFRESH_MS = 5_000;
+// The dialog reads when files change; this is for what a watch misses, and for
+// folders that can't be watched (another machine).
+const WATCHED_MS = 30_000, UNWATCHED_MS = 5_000;
 const ICONS = "mods/lofi-j-gitea/icons";
 
 function find(node, id) {
@@ -164,13 +166,62 @@ export default class Worktrees extends View {
     this.text = null;
     this.setRows([]);
     this.turn = 0;      // the newest read wins
+    this.touched = [];  // changed paths not looked at yet
+    this.due = false;
+    this.next = 0;      // no read for a change before this
+    this.stale = false;
+    this.watching = false;
     this.handle = cx.focus_handle();
     this.handle.focus();
     if (checking()) return;
     this.read(cx);
-    // Agents keep working in a worktree: follow it.
-    cx.timer.every(DIALOG_REFRESH_MS, (cx) => {
-      if (!this.loading && window()?.active !== false) this.read(cx);
+    cx.timer.every(1000, (cx) => {
+      if (this.loading || window()?.visible === false) return;
+      if (this.stale || Date.now() - this.at > (this.watching ? WATCHED_MS : UNWATCHED_MS)) this.read(cx);
+    });
+    if (!props().on) this.follow(cx);
+  }
+
+  // Agents keep working in a worktree. Commits land in its git folder, which for
+  // an added worktree is inside the main one's .git.
+  follow(cx) {
+    const { path } = props();
+    cx.spawn(async (cx) => {
+      const r = await gitOn(null)(path, ["rev-parse", "--absolute-git-dir"]).catch(() => null);
+      const gitDir = r?.code === 0 ? r.stdout.trim() : null;
+      this.watch(path, cx);
+      if (gitDir && !gitDir.startsWith(`${path}/`)) this.watch(gitDir, cx);
+    });
+  }
+
+  watch(dir, cx) {
+    cx.spawn(async (cx) => {
+      try {
+        this.watching = true;
+        for (;;) this.touch(await watchFolder(dir), cx);
+      } catch (e) {
+        this.watching = false; // the timer reads more often instead
+        console.log(`lofi-j-worktrees: not watching ${dir}: ${message(e)}`);
+      }
+    });
+  }
+
+  // Gathers a burst of saves, and leaves a pause after each read in proportion to
+  // what it took, so a build or an install doesn't keep git running.
+  touch(paths, cx) {
+    this.touched.push(...paths);
+    if (this.due || !this.touched.length) return;
+    this.due = true;
+    cx.timer.after(Math.max(120, this.next - Date.now()), (cx) => {
+      this.due = false;
+      if (this.loading) { this.touch([], cx); return; }
+      const changed = [...new Set(this.touched)];
+      this.touched = [];
+      cx.spawn(async (cx) => {
+        if (!(await matters(gitOn(null), props().path, changed).catch(() => true))) return;
+        if (this.loading || window()?.visible === false) this.stale = true; // the timer picks it up
+        else this.read(cx);
+      });
     });
   }
 
@@ -181,8 +232,9 @@ export default class Worktrees extends View {
   }
 
   read(cx) {
-    const p = props(), git = gitOn(p.on), turn = ++this.turn;
+    const p = props(), git = gitOn(p.on), turn = ++this.turn, started = Date.now();
     this.loading = true;
+    this.stale = false;
     cx.spawn(async (cx) => {
       try {
         let scope = this.scope ?? "work";
@@ -204,7 +256,11 @@ export default class Worktrees extends View {
       } catch (e) {
         if (turn === this.turn) { this.error = message(e); this.files ??= []; }
       } finally {
-        if (turn === this.turn) this.loading = false;
+        if (turn === this.turn) {
+          this.loading = false;
+          this.at = Date.now();
+          this.next = this.at + Math.min(5000, Math.max(250, 2 * (this.at - started)));
+        }
         cx.notify();
       }
     });
@@ -230,6 +286,7 @@ export default class Worktrees extends View {
     this.open = path;
     this.setRows([]);
     this.shown = null;
+    if (this.loading) this.stale = true; // this drops a read under way: do it after
     const turn = ++this.turn;
     this.loading = true;
     cx.spawn(async (cx) => {
