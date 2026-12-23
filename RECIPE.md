@@ -102,7 +102,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   (Herdr's `confirm` dialog); plain shells close at once.
 - **Keys** (section `layout:lofi-j`): `cmd-]`/`[`/`1..9` split panes,
   `cmd-shift-]`/`[`/`1..9` tabs, `cmd-\` / `cmd--` split right / down,
-  `cmd-shift-e`/`a`/`s`/`i`/`o` Files/Agents/System/Gitea/Worktrees, `cmd-g` Git on Changes,
+  `cmd-shift-e`/`a`/`y`/`i`/`o` Files/Agents/System/Gitea/Worktrees, `cmd-g` Git on Changes,
   `cmd-shift-g` Git.
 
 ## Built from

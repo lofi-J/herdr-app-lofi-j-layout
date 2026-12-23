@@ -26,7 +26,7 @@
     "cmd-shift-a": "lofi-j-tabs.agents",
     "cmd-shift-e": "lofi-j-tabs.files",
     "cmd-shift-g": "lofi-j-tabs.git",
-    "cmd-shift-s": "lofi-j-tabs.system",
+    "cmd-shift-y": "lofi-j-tabs.system",
     "cmd-shift-w": "lofi-j-tabs.close-tab",
     "cmd-w": "lofi-j-tabs.close",
     "cmd-shift-i": "lofi-j-tabs.gitea",
