@@ -28,10 +28,16 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      turns `accent` under the pointer); a list longer than its part scrolls.
      An AGENTS row is the agent's icon, the session's name (its space in the
      tooltip), the time since it changed and its state;
+   - `⋯` at the right end of the brand bar: a dropdown (200px) of these sections
+     (Clock, TODO, Spaces, Agents), ticked ones show, unticked ones are hidden
+     and the rest take their room. Not there while the sidebar is narrow;
    - footer 40px: theme settings, Herdr settings, machines, keys.
 2. **Tab strip** 31px: work tabs (spinner while an agent works), `+`, and at
    the right Files, Agents, System, **Gitea** (pull-request icon),
-   **Worktrees** (layers icon) and Git.
+   **Worktrees** (layers icon), Git and `⋯`. `⋯` opens a dropdown (220px) of
+   those six, each with a tick, its icon, name and keys: an unticked one has no
+   button in the strip. Its keys still work. The menu stays open while ticking,
+   and the choice is kept across restarts.
 3. **Work area**: the active tab's terminals, split as the person splits them.
 4. **Tool panel**, a stack: Files, Agents, System, Gitea, Worktrees.
    - **Gitea**: header 30px with a status dot, `Gitea`, `owner/repo`,
@@ -98,7 +104,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   `panel-gitea` and `panel-worktrees` in the stack. Only `lists` is `resizable`; `sidebar` is not, so
   the brand bar, clock and footer keep their heights. `lists` draws the line,
   not `lofi-j-agents-list`. `brand` props `{role, title}`.
-- Mods: Agentee's 13 renamed `lofi-j-*`; new `lofi-j-clock`, `lofi-j-todo`, `lofi-j-gitea` and
+- Mods: Agentee's 13 renamed `lofi-j-*`; new `lofi-j-clock`, `lofi-j-todo`, `lofi-j-gitea`, `lofi-j-tools-menu` and
   `lofi-j-worktrees` (one mod for the panel and, with `props.path`, the dialog;
   `tree.js` holds the git reads and has no herdr imports, so node can run it).
 - `lofi-j-todo` keeps its items in `data/lofi-j-todo/todos.json` in the Herdr
@@ -110,7 +116,14 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
 - `lofi-j-tabs` takes key commands through `nextCommand()`: `files`,
   `agents`, `system`, `gitea`, `worktrees`, `git`, `git-changes`, `pane-next`,
   `pane-prev`, `pane-1..9`, `close`, `close-tab`. It is always shown, which
-  is why the commands live there.
+  is why the commands live there. Its `TOOLS` list makes the buttons and is
+  passed to `lofi-j-tools-menu`, the `⋯` dropdown; the unticked ones are in
+  shared `lofi-j.tabs.hidden`. A new tool panel needs a line in `TOOLS`.
+- `lofi-j-chrome`'s `⋯` opens the same mod with `{ sections: "sidebar" }`: it
+  lists every block under that column in the layout except `lofi-j-chrome`'s
+  own, and runs `layout.hide` / `layout.show` (Herdr keeps that). A block added
+  to the sidebar is listed by itself, named from its id, or from its
+  `props.title` in the layout.
 - `lofi-j-gitea` uses `exec` for `git rev-parse`, `git remote get-url`,
   `gt pr list --json …`, `gt issue list --json …`, for a searched number
   `gt api repos/{owner}/{repo}/issues/N` (PRs share the numbers; `pull_request`

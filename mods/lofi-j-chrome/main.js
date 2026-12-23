@@ -1,9 +1,11 @@
 // Agentee chrome: the sidebar's top brand bar and its foot.
-//   brand  : wordmark, search, sidebar toggle
+//   brand  : wordmark, search, sidebar toggle, ⋯ (which sections show)
 //   footer : Theme settings, Herdr settings, Add machine and the keybind list
 import { View, div, svg } from "gpui-kit";
 import { h_flex, set_theme } from "gpui-base";
 import { theme, run, props, window, shared, setShared, layout, keys, openOverlay, appHome, readTextFile } from "herdr";
+
+const MENU_WIDTH = 200; // the ⋯ menu
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -138,6 +140,15 @@ export default class Chrome extends View {
         run("layout.select", { stack: "panel-body", child: "panel-files" });
       }, panelShown() ? "Hide Files, Agents and System" : "Show Files, Agents and System")
         .when(panelShown(), (b) => b.bg(t.raised).text_color(t.accent))))
-      .child(this.button(t, "sidebar-toggle", "sidebar", toggleSidebar, narrow() ? "Show sidebar" : "Hide sidebar"));
+      .child(this.button(t, "sidebar-toggle", "sidebar", toggleSidebar, narrow() ? "Show sidebar" : "Hide sidebar"))
+      // Which of the sidebar's sections show (lofi-j-tools-menu).
+      .when(!narrow(), (el) => el.child(this.button(t, "sidebar-more", "more", (e) => {
+        const b = e.bounds;
+        openOverlay({
+          mod: "lofi-j-tools-menu", kind: "popup", width: MENU_WIDTH,
+          at: b ? { x: Math.max(8, b.x + b.width - MENU_WIDTH), y: b.y + b.height + 4 } : "pointer",
+          props: { sections: "sidebar" },
+        });
+      }, "보일 영역 고르기")));
   }
 }

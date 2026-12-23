@@ -8,7 +8,7 @@ Derived work
 Agentee (https://github.com/abdh01h/herdr-agentee-theme)
 Copyright 2026 Abdullah (abdh01h), Apache License 2.0.
 
-- mods/lofi-j-* except lofi-j-clock, lofi-j-todo, lofi-j-gitea and lofi-j-worktrees are copies of Agentee's
+- mods/lofi-j-* except lofi-j-clock, lofi-j-todo, lofi-j-gitea, lofi-j-tools-menu and lofi-j-worktrees are copies of Agentee's
   mods/agentee-* with the mod names changed to lofi-j-*.
 - Agentee's own NOTICE applies to them: lofi-j-spaces, lofi-j-agents-list and
   lofi-j-new-menu fork Herdr's default spaces, agents and new-menu mods;

@@ -4,6 +4,8 @@
 
 - 왼쪽 사이드바: 날짜 · 초 단위 시계, Spaces, Agents
 - 오른쪽 패널: Files · Agents · System · **Gitea**(열린 PR · 이슈) · **Worktrees**(git worktree 목록, 누르면 변경 파일과 diff)
+- 왼쪽 위 `⋯`: 왼쪽에 보일 영역(시계 · TODO · Spaces · Agents)을 체크로 고릅니다
+- 오른쪽 위 `⋯`: 상단에 보일 아이콘을 체크로 고릅니다. 뺀 항목도 단축키로는 열립니다
 - 테마: Ghostty `Dark Modern` 색 (`themes/lofi-j.json`)
 - 단축키: `cmd` 는 분할된 칸, `cmd+shift` 는 탭과 패널을 다룹니다 (아래 표)
 

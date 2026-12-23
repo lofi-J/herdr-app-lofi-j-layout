@@ -7,6 +7,19 @@ import { spaces, panes, focused, home, run, openOverlay, theme, window, layout, 
 // A working agent's tab: a spinner in the theme's `working` colour.
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
+// The tools at the top right, in order. The ⋯ menu (lofi-j-tools-menu) unticks
+// the ones whose button shouldn't show; their keys work either way.
+const TOOLS = [
+  { id: "panel-files", icon: "folder", name: "Files", command: "files" },
+  { id: "panel-agents", icon: "bot", name: "Agents", command: "agents" },
+  { id: "panel-system", icon: "cpu", name: "System", command: "system" },
+  { id: "panel-gitea", icon: "pull-request", name: "Gitea", command: "gitea" },
+  { id: "panel-worktrees", icon: "layers", name: "Worktrees", command: "worktrees" },
+  { id: "git", icon: "branch", name: "Git", command: "git" },
+];
+const HIDDEN_KEY = "lofi-j.tabs.hidden"; // { [tool id]: true }, kept across restarts
+const MENU_WIDTH = 220;
+
 function find(node, id) {
   if (node?.id === id) return node;
   for (const child of node?.children ?? []) {
@@ -279,6 +292,12 @@ export default class Tabs extends View {
       }
       openOverlay({ mod: "lofi-j-git", kind: "dialog", width: 520, height: 520, props: { root: projectRoot } });
     };
+    const hidden = shared(HIDDEN_KEY) ?? {};
+    const gitButton = () => div().id("top-git").size(26).flex_none().flex().items_center().justify_center().rounded(6).relative()
+      .text_color(t.dim).cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground)).tooltip(gitTip)
+      .on_mouse_down("left", stop).on_click(() => openGit())
+      .child(svg("mods/lofi-j-tabs/icons/branch.svg").size(15))
+      .when(Boolean(gitDot), (el) => el.child(div().absolute().top(3).right(3).size(7).rounded_full().bg(gitDot).border_1().border_color(t.chrome)));
     const lightsPadding = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
       ? Math.max(10, (root.traffic_lights[0] + 64) / (settings().zoom ?? 1) - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
       : 10;
@@ -288,16 +307,19 @@ export default class Tabs extends View {
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().overflow_x_scrollbar()
         .children([...shown.map(item), plus]))
       .child(h_flex().h(31).flex_none().items_center().gap(1)
-        .child(panelButton("panel-files", "folder", "Files"))
-        .child(panelButton("panel-agents", "bot", "Agents"))
-        .child(panelButton("panel-system", "cpu", "System"))
-        .child(panelButton("panel-gitea", "pull-request", "Gitea"))
-        .child(panelButton("panel-worktrees", "layers", "Worktrees"))
-        .child(div().id("top-git").size(26).flex_none().flex().items_center().justify_center().rounded(6).relative()
-          .text_color(t.dim).cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground)).tooltip(gitTip)
-          .on_mouse_down("left", stop).on_click(() => openGit())
-          .child(svg("mods/lofi-j-tabs/icons/branch.svg").size(15))
-          .when(Boolean(gitDot), (el) => el.child(div().absolute().top(3).right(3).size(7).rounded_full().bg(gitDot).border_1().border_color(t.chrome)))))
+        .children(TOOLS.filter((x) => x.id !== "git" && !hidden[x.id]).map((x) => panelButton(x.id, x.icon, x.name)))
+        .when(!hidden.git, (el) => el.child(gitButton()))
+        .child(div().id("top-more").size(26).flex_none().flex().items_center().justify_center().rounded(6)
+          .text_color(t.dim).cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground)).tooltip("보일 아이콘 고르기")
+          .on_mouse_down("left", stop).on_click((e) => {
+            const b = e.bounds;
+            openOverlay({
+              mod: "lofi-j-tools-menu", kind: "popup", width: MENU_WIDTH,
+              at: b ? { x: b.x + b.width - MENU_WIDTH, y: b.y + b.height + 4 } : "pointer",
+              props: { tools: TOOLS, hiddenKey: HIDDEN_KEY },
+            });
+          })
+          .child(svg("mods/lofi-j-tabs/icons/more.svg").size(15))))
       .when(w?.buttons, el => el.child(h_flex().h(31).items_center().gap(2)
         .child(button("minimize", w.platform === "windows" ? svg("mods/lofi-j-tabs/icons/win-min.svg").size(15) : "−", () => run("window.minimize")))
         .child(button("maximize", w.platform === "windows" ? svg(`mods/lofi-j-tabs/icons/${w.maximized ? "win-restore" : "win-max"}.svg`).size(15) : "□", () => run("window.maximize")))
