@@ -36,7 +36,8 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
 4. **Tool panel**, a stack: Files, Agents, System, Gitea, Worktrees.
    - **Gitea**: header 30px with a status dot, `Gitea`, `owner/repo`,
      `updated HH:MM` and a **refresh** button (green `#23d18b` text and icon on
-     a 10% green tint, 20% on hover). A search box takes a number (`1978`,
+     a 10% green tint, 20% on hover; its icon is a turning spinner while it
+     reads, with no other loading text). A search box takes a number (`1978`,
      `#1978`): listed cards are filtered as you type, and a number not listed
      (closed, merged, or past the first 30) is asked of the server, shown with a
      `Merged` / `Closed` chip; Esc or `×` clears it. Then PULL REQUESTS and ISSUES, each a title

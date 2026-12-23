@@ -288,14 +288,16 @@ export default class Gitea extends View {
           ? wanted(this.query) !== "" ? this.results(t) : v_flex().w_full().p(8).gap(10)
             .child(this.section(t, "Pull requests", this.prs.map((pr) => this.prRow(t, pr)), "열린 PR 이 없습니다"))
             .child(this.section(t, "Issues", this.issues.map((issue) => this.issueRow(t, issue)), "열린 이슈가 없습니다"))
-          : this.notice(t)));
+          // The first read shows only in the refresh button's spinner.
+          : this.state.kind === "loading" ? div() : this.notice(t)));
   }
 
   header(t, cx) {
-    const status = this.loading ? "불러오는 중…" : this.at ? `updated ${clock(this.at)}` : "";
+    const reading = this.loading || this.state.kind === "loading"; // or about to
+    const status = this.at ? `updated ${clock(this.at)}` : "";
     return h_flex().flex_none().w_full().h(30).px(9).items_center().justify_between().bg(t.surface).border_b(1).border_color(t.border)
       .child(h_flex().min_w(0).items_center().gap(6)
-        .child(div().w(6).h(6).rounded_full().bg(this.loading ? t.working
+        .child(div().w(6).h(6).rounded_full().bg(reading ? t.working
           : this.state.kind === "error" ? t.blocked
           : this.state.kind === "setup" ? (t.ansi3 ?? "#e5e510")
           : this.state.kind === "none" ? t.dim : t.done))
@@ -306,8 +308,10 @@ export default class Gitea extends View {
         .child(h_flex().id("lofi-j-gitea-refresh").items_center().gap(4).px(7).py(2).rounded(5).text_size(11)
           .text_color(t.done).bg(`${t.done}1a`).cursor_pointer()
           .hover((x) => x.bg(`${t.done}33`))
-          .on_click((_e, clickCx) => { this.at = 0; this.load(clickCx); })
-          .child(svg("mods/lofi-j-gitea/icons/refresh.svg").size(12))
+          .on_click((_e, clickCx) => this.load(clickCx))
+          // The same size either way, so the header doesn't move while it loads.
+          .child(reading ? svg("mods/workspace-chrome/spinner.svg").size(12).spin(900)
+            : svg("mods/lofi-j-gitea/icons/refresh.svg").size(12))
           .child("refresh")));
   }
 
@@ -376,7 +380,6 @@ export default class Gitea extends View {
   notice(t) {
     const s = this.state;
     const look = {
-      loading: { icon: "refresh", color: t.dim, title: "불러오는 중…", detail: "" },
       none: { icon: "folder", color: t.dim },
       setup: { icon: "key", color: t.ansi3 ?? "#e5e510" },
       error: { icon: "alert", color: t.blocked },
@@ -384,8 +387,8 @@ export default class Gitea extends View {
     const title = s.title ?? look.title, detail = s.detail ?? look.detail;
     return v_flex().w_full().p(8).child(
       v_flex().w_full().items_center().gap(8).px(14).py(20).rounded(8)
-        .bg(s.kind === "none" || s.kind === "loading" ? "#00000000" : `${look.color}14`)
-        .border_1().border_color(s.kind === "none" || s.kind === "loading" ? t.border : `${look.color}66`)
+        .bg(s.kind === "none" ? "#00000000" : `${look.color}14`)
+        .border_1().border_color(s.kind === "none" ? t.border : `${look.color}66`)
         .child(svg(`mods/lofi-j-gitea/icons/${look.icon}.svg`).size(22).text_color(look.color))
         .child(div().text_size(13).font_semibold().text_color(s.kind === "none" ? t.muted : look.color).child(title))
         .when(Boolean(detail), (el) => el.child(div().w_full().whitespace_normal().text_center().text_size(12).text_color(t.dim).child(detail)))
