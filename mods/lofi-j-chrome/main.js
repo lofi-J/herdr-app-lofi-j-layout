@@ -1,7 +1,7 @@
 // Agentee chrome: the sidebar's top brand bar and its foot.
 //   brand  : wordmark, search, sidebar toggle, ⋯ (which sections show)
 //   footer : Theme settings, Herdr settings, Add machine and the keybind list
-import { View, div, svg } from "gpui-kit";
+import { View, div, svg, image } from "gpui-kit";
 import { h_flex, set_theme } from "gpui-base";
 import { theme, run, props, window, shared, setShared, layout, keys, openOverlay, appHome, readTextFile } from "herdr";
 
@@ -130,7 +130,8 @@ export default class Chrome extends View {
     const lights = window()?.platform === "macos" && window()?.titlebar === "none" && !window()?.fullscreen;
     return h_flex().size_full().bg(t.chrome).pl(lights && !narrow() ? 76 : 12).pr(8).gap(2).items_center()
       .child(h_flex().id("agentee-brand").flex_1().min_w(0).gap(7).items_center()
-        .child(div().size(7).rounded(2).bg(t.accent))
+        // As big as the logo in Herdr's default layout (sheet-side).
+        .child(image("mods/lofi-j-chrome/logo.png").size(16).rounded(4).flex_none())
         .when(!narrow(), (el) => el.child(div().font_semibold().text_size(13).text_color(t.foreground).child(props()?.title ?? "Agentee"))))
       .when(!narrow(), (el) => el.child(this.button(t, "search", "search", () => run("mod.open", { name: "picker" }), "Find a command or file")))
       // A toggle, like the window bar's tools: hides the panel when it shows.

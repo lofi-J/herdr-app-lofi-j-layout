@@ -14,7 +14,8 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
 13 for the interface (Herdr's defaults when missing).
 
 1. **Sidebar** (`chrome` `#181818`), top to bottom:
-   - brand bar 40px: a 7px accent square and **Lofi-J**, search, panel and sidebar toggles;
+   - brand bar 40px: the logo (`mods/lofi-j-chrome/logo.png`, 16px, radius 4: the
+     size of Herdr's own in its default layout) and **Lofi-J**, search, panel and sidebar toggles;
    - clock (weight 1): `12.22 (火)` in Baskerville 16 `#d0d0d0`, then
      `11:38:02` in Baskerville 22 semibold `#cccccc`, centred, 10px apart;
    - TODO (weight 7): header with `TODO` as a button, the open count and `완료 N개 지우기` when some
@@ -159,6 +160,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
 - `<mod>.<command>` reaches only shown copies; a hidden stack child gets none.
 - Esc in a dialog is the app's before `on_key_down` sees it: a search box in one
   needs its own `cx.bind_keys` escape with a `key_context` around the input.
+- `image()` shrinks a big picture roughly: `logo.png` is 32px, twice its 16px.
 - Split pane order is the app's pane order, not screen position.
 
 ## Done when
