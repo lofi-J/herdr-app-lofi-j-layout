@@ -58,10 +58,13 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      - Assignees (PR and issue), after the number / state chip: a 14px round
        profile picture and the name in 11px `#d0d0d0`, 8px between people;
        the person icon on a `selected` circle until the picture is on disk.
-   - **Worktrees**: header as Gitea's; a card per git worktree of the focused
+   - **Worktrees**: header as Gitea's; a search box (every typed word must be in
+     the branch, folder path or last commit; the count shows `1/2`; `×`
+     clears it); a card per git worktree of the focused
      repo, the main one first, then by last commit: branch, `기본` / `현재` /
      `잠김` chips, age, last commit, `변경 N` (uncommitted files, `ansi3`),
-     `↑` / `↓` commits against the main worktree, folder. A click opens a dialog
+     `↑` / `↓` commits against the main worktree, folder, and a `<>` button that opens the
+     folder with the `code` command (not for another machine's). A click opens a dialog
      (88% of the window): CHANGES at the left (340px: A/M/D, name, folder, +/−),
      the picked file's diff at the right (old and new line numbers, tinted
      rows). `커밋 안 한 변경` / `브랜치 전체` choose what it compares with: the last
@@ -69,7 +72,13 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      uncommitted it opens on the second. A click on a file
      also copies its full path (`경로 복사됨` for 1.5 s), to paste to an agent; up /
      down (`k` / `j`) only pick, Esc
-     closes; it follows saves and commits at once (`watchFolder`
+     closes. A box over the files filters them by path (up / down pick among
+     those left). `cmd-f`, or the magnifier over the diff, opens a find bar for
+     the shown diff: matches tinted `ansi3`, the current one solid, `1/4`, Enter
+     or down for the next, up for the previous, `×` closes the bar; it stays for
+     the next file picked. Esc in a search box only takes the keyboard out of it,
+     the text stays; the next Esc closes the dialog. `<>` in the header opens the worktree in `code`, the one over the
+     diff opens that file there (`code <worktree> --goto <file>`); it follows saves and commits at once (`watchFolder`
      on the worktree and its git folder, git-ignored paths skipped), and reads
      every 5 s where it can't watch.
 5. **Status bar** 24px: Agentee's.
@@ -148,6 +157,8 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
 - The layout's `theme` loses to a theme picked before; `app.theme lofi-j`
   sets the pick.
 - `<mod>.<command>` reaches only shown copies; a hidden stack child gets none.
+- Esc in a dialog is the app's before `on_key_down` sees it: a search box in one
+  needs its own `cx.bind_keys` escape with a `key_context` around the input.
 - Split pane order is the app's pane order, not screen position.
 
 ## Done when

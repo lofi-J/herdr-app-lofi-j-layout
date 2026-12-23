@@ -130,3 +130,16 @@ export function ago(seconds, now = Date.now()) {
   const m = Math.max(0, Math.round((now / 1000 - seconds) / 60));
   return m < 60 ? `${m}m` : m < 48 * 60 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
 }
+
+// Where text is in the diff's lines, top to bottom, ignoring case:
+// [{ row, start, end }]. Not in the "@@" lines, which only say where a part is.
+export function findInRows(rows, text) {
+  const want = text.normalize("NFC").toLowerCase(), hits = [];
+  if (!want) return hits;
+  rows.forEach((r, row) => {
+    if (r.kind === "@" || r.kind === "") return;
+    const line = r.text.toLowerCase();
+    for (let at = line.indexOf(want); at >= 0; at = line.indexOf(want, at + want.length)) hits.push({ row, start: at, end: at + want.length });
+  });
+  return hits;
+}
