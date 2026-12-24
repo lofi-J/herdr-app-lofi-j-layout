@@ -3,7 +3,8 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
+import { exec, home, agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
+import { collect } from "./subagents.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -39,6 +40,7 @@ function title(tab, l) {
   const telling = live && live !== prog && !/^[~/]|^[A-Za-z]:\\/.test(live) && !live.includes("@") && live.toLowerCase() !== l?.program?.key;
   return (tab.name === prog || !tab.named) && telling ? live : tab.name;
 }
+const INSIDE_NAME = 170; // px, the most a sub-agent's task takes
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 // A sub-agent without a pane isn't in agents(): its raw word, error counting as
 // blocked. It's never done: it reports to its parent, and the parent's done is the news.
@@ -78,6 +80,41 @@ export default class Agents extends View {
     if (!this.pendingPins.length) localStorage.removeItem("pins");
     this.migratingPins = new Set();
     cx.timer.every(30000, (cx) => cx.notify());
+    this.inside = new Map(); // terminal -> Claude Code's own sub-agents
+    cx.timer.every(3000, (cx) => this.lookInside(cx));
+    this.lookInside(cx);
+  }
+
+  // Asks only while the list is on screen and shows a local Claude Code.
+  lookInside(cx) {
+    if (this.looking || narrow() || find(layout(), "sidebar")?.hidden) return;
+    if (!agents().some((a) => a.program?.key?.startsWith("claude") && !a.address.includes("/"))) return;
+    this.looking = true;
+    cx.spawn(async (cx) => {
+      try {
+        const found = await collect((command, args) => exec(command, args, { timeout: 10000 }), `${home()}/.claude`);
+        const text = JSON.stringify([...found]);
+        if (text !== this.insideText) {
+          this.insideText = text;
+          this.inside = found;
+          cx.notify();
+        }
+      } catch { /* the last ones stay */ } finally { this.looking = false; }
+    });
+  }
+
+  // Everything under an agent's row: sub-agents in terminals, then those inside it.
+  below(all, addr) {
+    const inside = this.inside.get(addr) ?? [];
+    return [
+      ...this.tree(all, addr, [], inside.length > 0),
+      ...inside.map((s, i) => ({ inside: s, lines: [i === inside.length - 1 ? "\u2514" : "\u251c"] })),
+    ];
+  }
+
+  subStatus(s) {
+    if (s.inside) return s.inside.status === "working" ? "working" : "idle";
+    return kidStatus(s.t, this.listed);
   }
 
   // Stamps agents whose state changed. Done and idle count as one: looking at a
@@ -166,15 +203,45 @@ export default class Agents extends View {
   }
 
   // Live sub-agents of `addr`, depth first, each with the tree lines in front of it.
-  tree(all, addr, lead = []) {
+  tree(all, addr, lead = [], more = false) {
     const kids = all.filter((k) => k.parent === addr && k.state === "live");
     return kids.flatMap((k, i) => {
-      const last = i === kids.length - 1;
+      const last = i === kids.length - 1 && !more;
       return [
         { t: k, lines: [...lead, last ? "└" : "├"] },
         ...this.tree(all, k.address, [...lead, last ? "" : "│"]),
       ];
     });
+  }
+
+  lines(t, s) {
+    return s.lines.map(l => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
+      .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
+      .when(l === "\u2514" || l === "\u251c", el => el.border_b(1.5).rounded_bl(6)));
+  }
+
+  // A sub-agent inside Claude Code: what it does, how long, and how it stands. It has no
+  // terminal to show, so a click goes to its parent.
+  insideRow(t, s, parent) {
+    const k = s.inside;
+    const working = k.status === "working";
+    const took = duration((k.end ?? Date.now()) - k.start);
+    return h_flex()
+      .id(`in-${parent.address}-${k.id}`)
+      .pl(37).pr(6).h(26).rounded(6).flex_none().items_center().text_size(12.5)
+      .cursor_pointer()
+      .hover((el) => el.bg(t.hover))
+      .tooltip([k.name, [k.kind, k.model].filter(Boolean).join(" \u00b7 "), `${k.status} \u00b7 ${took}`].filter(Boolean).join("\n"))
+      .on_click(() => run("pane.focus", { pane: parent.pane }))
+      .children(this.lines(t, s))
+      // One line always: the name gives way, the model stays whole.
+      .child(h_flex().flex_1().min_w(0).items_center().gap(4)
+        .child(div().min_w(0).max_w(INSIDE_NAME).truncate().text_size(11.5).text_color(working ? t.muted : t.dim).child(k.name))
+        .when(Boolean(k.model), (el) => el.child(div().flex_none().whitespace_nowrap().text_size(10.5).text_color(t.dim).child(`\u00b7 ${k.model}`))))
+      .child(div().flex_none().ml(6).mr(8).text_size(11).text_color(t.dim).child(took))
+      .child(k.status === "finished"
+        ? svg("mods/workspace-chrome/check.svg").size(13).flex_none().text_color(t.done)
+        : this.status(t, { status: working ? "working" : "idle" }, true));
   }
 
   subRow(t, s, shown, compact) {
@@ -195,9 +262,7 @@ export default class Agents extends View {
       .when(on, (el) => el.bg(t.surface))
       .hover((s) => s.bg(t.hover))
       .on_click(() => this.peek(k.address))
-      .children(s.lines.map(l => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
-        .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
-        .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
+      .children(this.lines(t, s))
       .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
       .child(this.status(t, { status: st }, compact));
@@ -228,7 +293,7 @@ export default class Agents extends View {
     this.track(list, now);
     this.hold(list);
     const byPriority = sort.id === "priority";
-    const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.tree(all, a.address).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
+    const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.below(all, a.address).map((s) => RANK[this.subStatus(s)] ?? 0))]));
     const rankOf = (a) => urgency.get(a.address);
     if (byPriority) list = [...list].sort((x, y) => rankOf(y) - rankOf(x) || this.since(y) - this.since(x) || y.seq - x.seq);
     const pinned = list.filter((a) => a.pinned);
@@ -237,15 +302,15 @@ export default class Agents extends View {
     setAgentOrder(list.map((a) => a.address));
 
     const withKids = (a, i) => {
-      const subs = collapsed ? [] : this.tree(all, a.address);
+      const subs = collapsed ? [] : this.below(all, a.address);
       const r = row(a, i, subs);
       if (this.folded.has(a.address)) return [r];
-      return [r, ...subs.map((s) => this.subRow(t, s, shown, byPriority))];
+      return [r, ...subs.map((s) => (s.inside ? this.insideRow(t, s, a) : this.subRow(t, s, shown, byPriority)))];
     };
 
     // The fold chevron; folded, the count too, colored by the most urgent one.
     const fold = (a, subs) => {
-      const sts = subs.map((s) => kidStatus(s.t, this.listed));
+      const sts = subs.map((s) => this.subStatus(s));
       const top = sts.reduce((m, s) => ((RANK[s] ?? 0) > (RANK[m] ?? 0) ? s : m), null);
       const open = !this.folded.has(a.address);
       return div()
