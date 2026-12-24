@@ -12,6 +12,7 @@ const LIT = ["1110111", "0010010", "1011101", "1011011", "0111010", "1101011", "
 const PAD_X = 12;
 const DIGIT = { width: 11, height: 17 }, STROKE = 2, GAP = 3;
 const NARROW = 220; // under this width only the time shows
+const RAIL = 116; // and under this one, the folded sidebar, nothing does
 const two = (n) => String(n).padStart(2, "0");
 const now = () => {
   const d = new Date();
@@ -50,6 +51,7 @@ export default class Clock extends View {
   }
 
   render() {
+    if (this.size.width < RAIL) return div().id("lofi-j-clock").size_full().bg(theme().chrome).on_size_change((size, cx) => { this.size = size; cx.notify(); });
     const t = theme(), wide = this.size.width >= NARROW;
     const { width: w, height: h } = DIGIT;
     return h_flex().id("lofi-j-clock").size_full().px(PAD_X).items_center().overflow_hidden().bg(t.chrome)
