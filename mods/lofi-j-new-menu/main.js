@@ -14,7 +14,7 @@ function openTab(space, agent) {
 }
 
 function shortcut(name) {
-  const k = keys().find(b => (b.section === "global" || b.section === "layout:lofi-j") && b.action === name);
+  const k = keys().find(b => (b.section === "global" || b.section.startsWith("layout:lofi-j")) && b.action === name);
   if (!k?.keys.trim()) return "";
   const mac = window()?.platform === "macos";
   const names = mac ? { ctrl: "⌃", alt: "⌥", shift: "⇧", cmd: "⌘", fn: "fn" } : { ctrl: "Ctrl", alt: "Alt", shift: "Shift", cmd: "Super", fn: "Fn" };

@@ -8,6 +8,7 @@
 - 오른쪽 위 `⋯`: 상단에 보일 아이콘을 체크로 고릅니다. 뺀 항목도 단축키로는 열립니다
 - 탭 줄의 `+`: 터미널 · **Text editor**(새 탭에 빈 문서. 새 문서는 `~/Desktop` 에 저장하고, 형식 메뉴에서 JSON · Markdown · SQL 등을 고르면 색이 입혀집니다. JSON 은 `Pretty` 로 정렬하고, `Tab` 메뉴에서 들여쓰기 2 · 4 · 6칸을 고릅니다. JSON 과 코드는 이미 쓴 줄도 바뀌고, Markdown · YAML · 일반 글은 Tab 키만 바뀝니다. 탭을 우클릭하면 파일 이름을 바꿀 수 있습니다) · agent 중에서 골라 새 탭을 엽니다
 - 테마: Ghostty `Dark Modern` 색 (`themes/lofi-j.json`)
+- 색상만 다른 `lofi-j-amber`: [Amber Phosphor](https://github.com/vtinev/herdr-setup) 의 호박색. `herdr-app do layout.switch --name lofi-j-amber` 또는 `ctrl+shift+l` 로 바꿉니다
 - 단축키: `cmd` 는 분할된 칸, `cmd+shift` 는 탭과 패널을 다룹니다 (아래 표)
 
 ## 설치 전에 준비할 것
@@ -67,7 +68,6 @@ sh herdr-lofi-j/extras/cursor/install.sh            # 추가 (되돌리기: --re
 | `cmd+shift+w` | 탭 닫기. agent 가 있으면 확인 |
 | `cmd+e` | Text editor 를 새 탭으로 열기 |
 | `cmd+shift+e` · `a` · `y` · `i` · `o` | Files · Agents · System · Gitea · Worktrees 패널 |
-| `cmd+g` · `cmd+shift+g` | Git 창 (Changes 탭 · Branches 탭) |
 
 ## 되돌리기
 

@@ -38,7 +38,8 @@ sh herdr-lofi-j/install.sh
 Read `install.sh` before running it. It:
 
 - backs up what it replaces as `*.bak-<time>`,
-- copies `layouts/lofi-j.json` + `.svg`, `themes/lofi-j.json` and every `mods/lofi-j-*`,
+- copies `layouts/lofi-j.json` + `.svg`, `themes/lofi-j.json`, the same three for
+  `lofi-j-amber` (the same layout in amber) and every `mods/lofi-j-*`,
 - drops `font` / `ui_font` the machine lacks (Herdr's defaults apply) and picks
   an installed serif for the clock,
 - merges `keys.snippet.json` into `keys.json` **without replacing** a key the
@@ -101,7 +102,8 @@ and issues. Do not claim it works unless you saw it.
 ## Rollback
 
 Restore the `*.bak-<time>` copies, delete `layouts/lofi-j.*`,
-`themes/lofi-j.json` and `mods/lofi-j-*`, remove the `layout:lofi-j` and
+`layouts/lofi-j-amber.*`, `themes/lofi-j.json`, `themes/lofi-j-amber.json` and
+`mods/lofi-j-*`, remove the `layout:lofi-j`, `layout:lofi-j-amber` and
 `mod:lofi-j-editor` sections from `keys.json`, and `ctrl-shift-l` to another
 layout. The todos stay in `data/lofi-j-todo/`; delete that folder only if the
 person asks.

@@ -16,12 +16,19 @@ Copyright 2026 Abdullah (abdh01h), Apache License 2.0.
   shapes follow Lucide icons (ISC).
 - layouts/lofi-j.json is a clone of Agentee's layouts/agentee.json.
 
+Amber Phosphor (https://github.com/vtinev/herdr-setup, herdr-app/), Apache
+License 2.0.
+
+- themes/lofi-j-amber.json is its themes/amber-phosphor.json with a lighter
+  `dim` and `unknown` and the terminal colours named. Nothing else of it is used.
+- layouts/lofi-j-amber.json is layouts/lofi-j.json with that theme.
+
 Herdr (https://github.com/herdrdev/herdr-app), Apache License 2.0.
 
 Changes from Agentee
 --------------------
 
-- lofi-j-tabs: key commands (panels, Git dialog, split-pane next/prev/number,
+- lofi-j-tabs: key commands (panels, split-pane next/prev/number,
   close pane before tab, a confirm before closing a pane or tab running an
   agent) and a Gitea panel button.
 - lofi-j-chrome: the brand name comes from the layout's props.title.

@@ -48,8 +48,8 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
    the paths they have now. Saved/Renamed show as a 0.6 s toast; not in
    another machine's space), and at
    the right Files, Agents, System, **Gitea** (pull-request icon),
-   **Worktrees** (layers icon), Git and `⋯`. `⋯` opens a dropdown (220px) of
-   those six, each with a tick, its icon, name and keys: an unticked one has no
+   **Worktrees** (layers icon) and `⋯`. `⋯` opens a dropdown (220px) of
+   those five, each with a tick, its icon, name and keys: an unticked one has no
    button in the strip. Its keys still work. The menu stays open while ticking,
    and the choice is kept across restarts.
 3. **Work area**: the active tab's terminals, split as the person splits them.
@@ -113,10 +113,12 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
 - **Closing**: `cmd-w` closes the focused split pane, the tab when it is the
   last; `cmd-shift-w` the whole tab. A pane or tab with an agent asks first
   (Herdr's `confirm` dialog); plain shells close at once.
+- **`lofi-j-amber`**: the same layout and keys with `themes/lofi-j-amber.json`. A
+  change to the layout or its keys goes in both; the mods are shared.
 - **Keys** (section `layout:lofi-j`): `cmd-]`/`[`/`1..9` split panes,
   `cmd-shift-]`/`[`/`1..9` tabs, `cmd-\` / `cmd--` split right / down,
-  `cmd-shift-e`/`a`/`y`/`i`/`o` Files/Agents/System/Gitea/Worktrees, `cmd-g` Git on Changes,
-  `cmd-shift-g` Git.
+  `cmd-shift-e`/`a`/`y`/`i`/`o` Files/Agents/System/Gitea/Worktrees. The Git dialog (`lofi-j-git`) has no
+  button or key; Files' `branches…` and Blame open it.
 
 ## Built from
 
@@ -137,7 +139,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   watched, so several windows and outside edits agree. A file it can't read is
   reported and left alone.
 - `lofi-j-tabs` takes key commands through `nextCommand()`: `files`,
-  `agents`, `system`, `gitea`, `worktrees`, `git`, `git-changes`, `pane-next`,
+  `agents`, `system`, `gitea`, `worktrees`, `editor`, `pane-next`,
   `pane-prev`, `pane-1..9`, `close`, `close-tab`. It is always shown, which
   is why the commands live there. Its `TOOLS` list makes the buttons and is
   passed to `lofi-j-tools-menu`, the `⋯` dropdown; the unticked ones are in

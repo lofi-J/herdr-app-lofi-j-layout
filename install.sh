@@ -56,7 +56,8 @@ command -v node >/dev/null 2>&1 || warn "node not found: the Agents panel's toke
 # 3. Files --------------------------------------------------------------------
 say "==> Lofi-J: installing into $HOME_DIR"
 mkdir -p "$HOME_DIR/layouts" "$HOME_DIR/themes" "$HOME_DIR/mods"
-for file in layouts/lofi-j.json layouts/lofi-j.svg themes/lofi-j.json; do
+for file in layouts/lofi-j.json layouts/lofi-j.svg themes/lofi-j.json \
+  layouts/lofi-j-amber.json layouts/lofi-j-amber.svg themes/lofi-j-amber.json; do
   [ -f "$ROOT/$file" ] || continue
   backup "$HOME_DIR/$file"
   cp "$ROOT/$file" "$HOME_DIR/$file"
@@ -84,15 +85,18 @@ def have(family):
         return bool(out.strip())
     return True  # can't tell: leave it
 
-layout = os.path.join(home, "layouts", "lofi-j.json")
-d = json.load(open(layout, encoding="utf-8"))
-for key in ("font", "ui_font"):
-    if d.get(key) and not have(d[key]):
-        print(f"    font '{d[key]}' not installed: {key} falls back to Herdr's default")
-        del d[key]
-with open(layout, "w", encoding="utf-8") as f:
-    json.dump(d, f, indent=2, ensure_ascii=False)
-    f.write("\n")
+for name in ("lofi-j", "lofi-j-amber"):
+    layout = os.path.join(home, "layouts", f"{name}.json")
+    if not os.path.exists(layout):
+        continue
+    d = json.load(open(layout, encoding="utf-8"))
+    for key in ("font", "ui_font"):
+        if d.get(key) and not have(d[key]):
+            print(f"    {name}: font '{d[key]}' not installed: {key} falls back to Herdr's default")
+            del d[key]
+    with open(layout, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False)
+        f.write("\n")
 
 clock = os.path.join(home, "mods", "lofi-j-clock", "main.js")
 src = open(clock, encoding="utf-8").read()
