@@ -2,7 +2,7 @@
 // Drag a tab onto another to move it; the + sits right after the last tab.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { spaces, panes, focused, home, run, openOverlay, theme, window, layout, settings, shared, setShared, nextCommand } from "herdr";
+import { spaces, panes, focused, home, run, openOverlay, theme, window, layout, settings, shared, setShared, nextCommand, notify } from "herdr";
 
 // A working agent's tab: a spinner in the theme's `working` colour.
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -60,6 +60,7 @@ export default class Tabs extends View {
         else if (command === "gitea") this.togglePanel("panel-gitea");
         else if (command === "worktrees") this.togglePanel("panel-worktrees");
         else if (command === "git") this.openGitDialog(null);
+        else if (command === "editor") this.openEditor();
         else if (command === "git-changes") this.openGitDialog("changes");
         else if (command === "close-tab") this.closeTab(focused()?.tab ?? null);
         else if (command === "close") this.closeFocused();
@@ -131,6 +132,37 @@ export default class Tabs extends View {
     if (shown === id) { run("layout.hide", { id: "panel" }); return; }
     run("layout.show", { id: "panel" });
     run("layout.select", { stack: "panel-body", child: id });
+  }
+
+  // Right-click on a tab: Herdr's own menu; a tab that is only an editor gets the
+  // same with its file's name first.
+  tabMenu(tab, space) {
+    const list = panes().filter((p) => p.tab === tab.id);
+    if (list.length !== 1 || list[0].mod !== "lofi-j-editor") {
+      openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } });
+      return;
+    }
+    run("tab.select", { id: tab.id });
+    const items = [
+      { label: "Rename file…", shared: "agentee.editor.cmd", value: { tab: tab.id, action: "rename" } },
+      { label: "Rename tab…", command: "tab.rename", args: { id: tab.id } },
+      { separator: true },
+      { label: "New tab", command: "tab.new", args: { space: space.id } },
+      { label: "Close", command: "tab.close", args: { id: tab.id } },
+    ];
+    openOverlay({ mod: "lofi-j-menu", kind: "popup", width: 200, height: 10 + 4 * 28 + 7, props: { items } });
+  }
+
+  // The text editor as a tab of its own, on an empty document (new ones save to
+  // the Desktop). Files shows the folder of the terminal in view, else the space's.
+  // It writes on this computer only, so not in another machine's space.
+  openEditor() {
+    const space = spaces().find((s) => s.active);
+    if (!space) return;
+    if (space.machine) { notify({ title: "Text editor", body: "Only works in a space on this computer", level: "warning" }); return; }
+    const f = focused(), list = panes();
+    const root = f?.cwd ?? list.find((p) => p.tab === f?.tab && p.terminal && p.cwd)?.cwd ?? space.folder;
+    run("tab.new", { name: "Editor", space: space.id, mod: "lofi-j-editor", props: { blank: true, root, from: f?.tab ?? null, key: `${Date.now()}-${Math.random()}` } });
   }
 
   openGitDialog(action) {
@@ -223,7 +255,7 @@ export default class Tabs extends View {
             run("tab.move", { id: shown[from].id, index: target });
           } else run("tab.select", { id: tab.id });
         })
-        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } }); })
+        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.tabMenu(tab, space); })
         .child(div().h(2).flex_none().bg(on ? t.accent : "#00000000"))
         .child(h_flex().flex_1().min_h(0).pl(12).pr(5).gap(7).items_center()
           .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(13).flex_none().text_color(on ? t.foreground : t.muted) : image(program.icon).size(13).flex_none()))
@@ -242,7 +274,7 @@ export default class Tabs extends View {
       .bg("#00000000").text_color(t.dim).text_size(18).cursor_pointer()
       .hover((x) => x.bg(t.hover).text_color(t.accent))
       .tooltip("New tab: pick a terminal or an agent")
-      .on_mouse_down("left", stop).on_click(() => openOverlay({ mod: "lofi-j-new-menu", kind: "popup", width: 250, height: 512 }))
+      .on_mouse_down("left", stop).on_click(() => openOverlay({ mod: "lofi-j-new-menu", kind: "popup", width: 250, height: 543 }))
       .child("+");
 
     const root = layout(), sidebar = find(root, "sidebar"), w = window();

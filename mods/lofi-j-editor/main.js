@@ -5,16 +5,29 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, Input, InputState } from "gpui-base";
 import {
   exec, readTextFile, writeTextFile, watchFolder, theme, shared, setShared, props, nextCommand, settings,
-  appHome, notify, openOverlay, panes, run, focused, keys, window as appWindow,
+  appHome, home, notify, openOverlay, panes, spaces, run, focused, keys, window as appWindow,
 } from "herdr";
+import { prettyJson, indentOf } from "./json.js";
+import { reindent } from "./indent.js";
 
 const LANG = {
   ts: "js", tsx: "js", mts: "js", cts: "js", jsx: "js", mjs: "js",
   cjs: "js", vue: "html", svelte: "html", jsonc: "json", toml: "yaml",
-  blade: "html", php: "php",
+  blade: "html", php: "php", yml: "yaml", mdx: "md", markdown: "md",
+  json5: "json", jsonl: "json", ndjson: "json", pgsql: "sql", mysql: "sql", psql: "sql", ddl: "sql",
+  bash: "sh", zsh: "sh", htm: "html", svg: "xml", scss: "css", less: "css", kt: "java",
 };
-const LABEL = { blade: "Blade", md: "Markdown", yml: "YAML", yaml: "YAML", ps1: "PowerShell", sh: "Shell" };
+// The Format menu: name and the extension it stands for.
+const FORMATS = [
+  ["Text", "txt"], ["JSON", "json"], ["Markdown", "md"], ["SQL", "sql"], ["YAML", "yaml"], ["TOML", "toml"],
+  ["JavaScript", "js"], ["TypeScript", "ts"], ["Python", "py"], ["Shell", "sh"], ["HTML", "html"], ["CSS", "css"],
+  ["XML", "xml"], ["Go", "go"], ["Rust", "rs"], ["Java", "java"], ["C", "c"], ["PHP", "php"], ["Ruby", "rb"],
+];
+const LABEL = { txt: "Text", blade: "Blade", md: "Markdown", markdown: "Markdown", js: "JavaScript", ts: "TypeScript", py: "Python", go: "Go", rs: "Rust", java: "Java", rb: "Ruby", yml: "YAML", yaml: "YAML", ps1: "PowerShell", sh: "Shell" };
 const MAX = 1000000;
+const TOAST = 600; // ms a "Saved" message stays
+// Moves $1 to $2, never onto something that is there; a change of case only is fine.
+const MOVE = 'if [ -e "$2" ] || [ -L "$2" ]; then [ "$1" -ef "$2" ] && [ "$3" = case ] || { echo "A file with that name is already there" >&2; exit 1; }; fi; mv -f -- "$1" "$2"';
 
 const norm = (p) => p.replace(/\\/g, "/");
 const samePath = (a, b) => norm(a).toLowerCase() === norm(b).toLowerCase() || norm(a) === norm(b);
@@ -93,12 +106,21 @@ export default class EditorPane extends View {
     this.handle = cx.focus_handle();
     const p = props() ?? {};
     this.root = p.root ?? null;
+    // The + menu's Text editor keeps new documents out of the project.
+    this.saveDir = p.blank ? `${norm(home())}/Desktop` : null;
     // The tab this copy was split into: open requests name the tab they are for.
-    this.tab = focused()?.tab ?? null;
+    // In a tab of its own (the + menu) that tab isn't focused yet: findTab() waits
+    // for it and remembers it, as a restart may show another tab first.
+    this.tab = p.key ? this.tabs()[p.key] ?? null : focused()?.tab ?? null;
     // Shared open requests arrive while another mod is rendering. A spawn made
     // from render never runs, so poll from a timer instead.
     cx.timer.every(150, (cx) => this.consume(cx));
-    if (p.path) cx.spawn(async (cx) => { await this.open(p.path, cx, p.on ?? null); });
+    cx.spawn(async (cx) => {
+      if (await this.restore(cx)) return;
+      if (p.path) await this.open(p.path, cx, p.on ?? null);
+      // Opened from the + menu: start on an empty document.
+      else if (p.blank) { this.newBuffer(cx); this.starter = this.activeId; }
+    });
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
@@ -108,7 +130,9 @@ export default class EditorPane extends View {
         // Herdr sends "focus" when a popup over this pane closes, too. The text
         // area can't be focused from here (EditorState has no focus()), so with a
         // file showing, leave the keyboard where it is rather than take it away.
-        else if (command === "focus") { if (this.diff || !this.active()?.editor) this.handle.focus(); }
+        else if (command === "focus") {
+          if (this.diff || !this.active()?.editor) this.handle.focus();
+        }
         else if (command === "diff") this.toggleDiff(cx);
         else if (command === "next") this.step(1, cx);
         else if (command === "prev") this.step(-1, cx);
@@ -145,15 +169,68 @@ export default class EditorPane extends View {
     } catch { /* the window is closing; nothing else to do */ }
   }
 
+  // A message that goes away by itself (consume() takes it down).
+  say(text) { this.notice = text; this.noticeUntil = Date.now() + TOAST; }
+
+  docs() {
+    try { return JSON.parse(localStorage.getItem("docs") ?? "{}"); } catch { return {}; }
+  }
+
+  // The files open here, under the paths they have now, so a restart or reload
+  // comes back to them and not to what the pane was first opened with.
+  remember() {
+    const p = props() ?? {}, id = p.key ?? p.id;
+    if (!id || this.restoring) return;
+    const files = this.files.filter((f) => f.path).map((f) => ({ path: f.path, on: f.on ?? null }));
+    const doc = { files, active: this.active()?.path ?? null, title: this.title ?? null };
+    const key = JSON.stringify(doc);
+    if (key === this.remembered) return;
+    this.remembered = key;
+    const { [id]: _old, ...rest } = this.docs();
+    localStorage.setItem("docs", JSON.stringify(Object.fromEntries([...Object.entries(rest), [id, doc]].slice(-50))));
+  }
+
+  async restore(cx) {
+    const p = props() ?? {}, doc = this.docs()[p.key ?? p.id];
+    this.title = doc?.title ?? null;
+    if (!doc?.files?.length) return false;
+    this.restoring = true;
+    try {
+      for (const { path, on } of doc.files) {
+        // Gone since: leave it out. Unreadable for another reason: open() says why.
+        const there = await readTextFile(path, { on }).then((x) => x !== null, () => true);
+        if (there) await this.open(path, cx, on);
+      }
+    } finally { this.restoring = false; }
+    const active = this.files.find((f) => f.path === doc.active);
+    if (active) this.activeId = active.id;
+    this.publish();
+    cx.notify();
+    return this.files.length > 0;
+  }
+
+  // A Text editor tab is called after its document, until someone names it.
+  nameTab() {
+    const f = this.active();
+    if (!f || !this.tab || !props()?.key || this.restoring) return;
+    const tab = spaces().flatMap((s) => s.tabs).find((x) => x.id === this.tab);
+    if (!tab || tab.name === f.name || tab.name !== (this.title ?? "Editor")) return;
+    this.title = f.name;
+    run("tab.rename", { id: this.tab, name: f.name });
+  }
+
   publish() {
     const f = this.active();
+    this.nameTab();
+    this.remember();
     setShared("agentee.editor", f ? {
-      path: f.path, name: f.name, language: f.label, dirty: f.dirty,
+      path: f.path, root: this.root, name: f.name, language: f.label, dirty: f.dirty,
       ...stats(f.text), external: Boolean(f.external), error: f.error ?? null,
     } : null);
   }
 
   activate(id, cx) {
+    this.warning = null;
     this.activeId = id;
     this.publish();
     this.handle.focus();
@@ -165,6 +242,10 @@ export default class EditorPane extends View {
     if (existing) { this.activate(existing.id, cx); return; }
     const id = `${Date.now()}-${Math.random()}`;
     const file = { id, path, name: base(path), text: "", saved: "", dirty: false, error: null, external: null, label: "", language: "txt", editor: null, on };
+    // The empty document it started on gives way to the first file, unless used.
+    const starter = this.files.findIndex((f) => f.id === this.starter && !f.path && !f.text);
+    if (starter >= 0) this.files.splice(starter, 1);
+    this.starter = null;
     this.files.push(file);
     this.activeId = id;
     this.publish();
@@ -183,17 +264,90 @@ export default class EditorPane extends View {
   }
 
   fill(file, text, cx) {
-    const ext = extOf(file.path ?? file.name);
     file.text = text;
     file.saved = text;
     file.dirty = false;
     file.external = null;
     file.error = null;
-    file.language = LANG[ext] ?? ext ?? "txt";
-    file.label = LABEL[ext] ?? (ext ? ext.toUpperCase() : "Text");
+    this.setFormat(file, extOf(file.path ?? file.name));
     file.readonly = Boolean(file.on);
+    file.indent = indentOf(text) ?? this.indent();
     this.makeEditor(file, text);
     if (file.id === this.activeId) this.publish();
+  }
+
+  setFormat(file, ext) {
+    file.ext = ext;
+    file.language = (LANG[ext] ?? ext) || "txt";
+    file.label = LABEL[ext] ?? (ext ? ext.toUpperCase() : "Text");
+  }
+
+  // The language is fixed when an EditorState is made, so make it again with the
+  // same text and cursor.
+  recolor(file, ext) {
+    this.setFormat(file, ext);
+    if (!file.editor) return;
+    const at = file.editor.selected_range();
+    this.makeEditor(file, file.text);
+    file.editor.set_selected_range(at);
+    file.editor.focus();
+  }
+
+  // Spaces per indent for a text that shows none yet: the last one picked.
+  indent() { return Number(localStorage.getItem("indent")) || 2; }
+
+  // What Tab inserts, and the lines already there: JSON is laid out again, code
+  // moves its levels (indent.js), Markdown, YAML and plain text stay as they are.
+  setIndent(file, n) {
+    localStorage.setItem("indent", String(n));
+    file.indent = n;
+    file.editor?.set_tab_size(n, false);
+    this.warning = null;
+    if (!file.text.trim()) return;
+    if (file.ext === "json") { this.pretty(file); return; }
+    const r = reindent(file.text, file.ext, n);
+    if (r?.text) this.replaceAll(file, r.text);
+    else if (r?.kept) this.warning = `Tab is now ${n} spaces. The lines already here stay as they are: ${r.kept}`;
+  }
+
+  pretty(file) {
+    let next;
+    try { next = prettyJson(file.text, file.indent); }
+    catch (e) { this.warning = `Not valid JSON, left as it is: ${e.message ?? e}`; return; }
+    this.warning = null;
+    this.replaceAll(file, next);
+  }
+
+  // One undo step, as if typed.
+  replaceAll(file, next) {
+    if (!file.editor || file.on || next === file.text) return;
+    file.editor.set_selected_range({ start: 0, end: file.text.length });
+    file.editor.replace(next);
+    file.editor.set_selected_range({ start: 0, end: 0 });
+    file.text = file.editor.value();
+    file.dirty = file.text !== file.saved;
+    this.publish();
+    file.editor.focus();
+  }
+
+  indentMenu() {
+    const f = this.active();
+    if (!f) return;
+    const items = [2, 4, 6].map((n) => ({
+      label: `${n} spaces`, hint: n === f.indent ? "current" : "",
+      shared: "agentee.editor.cmd", value: { key: this.key, action: `indent:${n}` },
+    }));
+    openOverlay({ mod: "lofi-j-menu", kind: "popup", width: 160, height: 36 + items.length * 28, props: { title: "Indent", items } });
+  }
+
+  formatMenu() {
+    const f = this.active();
+    if (!f) return;
+    const items = FORMATS.map(([label, ext]) => ({
+      label, hint: label === f.label ? "current" : `.${ext}`,
+      shared: "agentee.editor.cmd", value: { key: this.key, action: `format:${ext}` },
+    }));
+    openOverlay({ mod: "lofi-j-menu", kind: "popup", width: 200, height: 36 + items.length * 28, props: { title: "Format", items } });
   }
 
   // Theme settings → Wrap long lines; on unless turned off.
@@ -212,6 +366,7 @@ export default class EditorPane extends View {
       line_numbers: true,
       folding: true,
       soft_wrap: this.wrap(),
+      tab_size: file.indent,
       font_family: settings().font_family,
       font_size: shared("agentee.settings")?.appearance?.monoSize ?? 13,
       syntax: {
@@ -260,14 +415,16 @@ export default class EditorPane extends View {
   }
 
   async checkExternal(file, cx) {
-    if (file.on) return;
+    if (file.on || file.moving) return;
+    const path = file.path;
     try {
-      const disk = await readTextFile(file.path);
+      const disk = await readTextFile(path);
+      if (file.moving || file.path !== path) return;
       if (disk === null) { if (!file.error) file.error = `${file.name} was deleted on disk`; return; }
       if (disk === file.saved) return;
       if (!file.dirty) {
         this.fill(file, disk, cx);
-        this.notice = `Reloaded ${file.name} from disk`;
+        this.say(`Reloaded ${file.name} from disk`);
       } else {
         file.external = disk;
       }
@@ -278,7 +435,7 @@ export default class EditorPane extends View {
   async save(cx, f = this.active()) {
     if (!f) return false;
     if (f.on) { f.error = "This file is on another machine and is read-only here"; cx.notify(); return false; }
-    if (!f.path) { this.startSaveAs(cx); return false; }
+    if (!f.path) { this.activeId = f.id; this.startSaveAs(cx); return false; }
     // Typing goes on during the await; only what was written counts as saved.
     const text = f.text;
     try {
@@ -287,7 +444,7 @@ export default class EditorPane extends View {
       f.dirty = f.text !== text;
       f.external = null;
       f.error = null;
-      this.notice = `Saved ${f.name}`;
+      this.say(`Saved ${f.name}`);
       setShared("agentee.git.changed", Date.now());
       this.publish();
       cx.notify();
@@ -314,7 +471,7 @@ export default class EditorPane extends View {
       f.external = null;
       f.error = null;
       this.pending = null;
-      this.notice = `Saved ${f.name}`;
+      this.say(`Saved ${f.name}`);
       setShared("agentee.git.changed", Date.now());
       this.publish();
     } catch (e) { f.error = String(e.message ?? e); }
@@ -329,7 +486,7 @@ export default class EditorPane extends View {
       if (disk === null) throw new Error("File is gone");
       this.fill(f, disk, cx);
       this.pending = null;
-      this.notice = `Reloaded ${f.name}`;
+      this.say(`Reloaded ${f.name}`);
       this.publish();
     } catch (e) { f.error = String(e.message ?? e); }
     cx.notify();
@@ -338,33 +495,83 @@ export default class EditorPane extends View {
   startSaveAs(cx) {
     const f = this.active();
     if (!f) return;
+    this.renaming = null;
     this.saveAs = f.id;
-    this.saveAsInput = InputState.new({ value: f.name, placeholder: "file name" });
+    // A new document's name gets the extension of the format picked for it.
+    const name = f.path || !f.ext || extOf(f.name) ? f.name : `${f.name}.${f.ext}`;
+    this.saveAsInput = InputState.new({ value: name, placeholder: "file name" });
+    this.saveAsInput.on("submit", (_e, cx) => { cx.spawn(async (cx) => { await this.commitSaveAs(cx); }); });
+    this.saveAsInput.focus();
     cx.notify();
   }
+
+  // Where Save as puts it: a Text editor tab's new documents on the Desktop,
+  // everything else in the project.
+  saveInto(f) { return (!f?.path && this.saveDir) || (this.root ? norm(this.root) : null); }
 
   async commitSaveAs(cx) {
     const f = this.active();
     const name = this.saveAsInput?.value().trim();
     if (!f || !name) return;
-    const dir = this.root ? norm(this.root) : null;
+    const dir = this.saveInto(f);
     if (!dir) { f.error = "No project folder to save into"; cx.notify(); return; }
     const path = `${dir}/${name}`;
     try {
-      await writeTextFile(path, f.text, null);
+      const text = f.text;
+      await writeTextFile(path, text, null);
       f.path = path;
       f.name = name;
-      f.saved = f.text;
-      f.dirty = false;
+      f.saved = text;
+      f.dirty = f.text !== text;
       f.error = null;
-      const ext = extOf(path);
-      f.language = LANG[ext] ?? ext ?? "txt";
-      f.label = LABEL[ext] ?? (ext ? ext.toUpperCase() : "Text");
+      this.recolor(f, extOf(path));
       this.saveAs = null;
-      this.notice = `Created ${name}`;
+      this.say(`Created ${path.replace(`${norm(home())}/`, "~/")}`);
       this.watch(dirname(path), cx);
       this.publish();
     } catch (e) { f.error = String(e.message ?? e); }
+    cx.notify();
+  }
+
+  startRename(cx, f = this.active()) {
+    if (!f) return;
+    if (f.on) { f.error = "This file is on another machine and is read-only here"; cx.notify(); return; }
+    this.activeId = f.id;
+    this.saveAs = null;
+    this.renaming = f.id;
+    this.renameInput = InputState.new({ value: f.name, placeholder: "file name" });
+    this.renameInput.on("submit", (_e, cx) => { cx.spawn(async (cx) => { await this.commitRename(cx); }); });
+    this.renameInput.focus();
+    // The name without its extension, ready to type over.
+    const dot = f.name.lastIndexOf(".");
+    this.renameInput.set_selected_range({ start: 0, end: dot > 0 ? dot : f.name.length });
+    cx.notify();
+  }
+
+  // On disk too, when it has been saved. Unsaved edits stay unsaved edits.
+  async commitRename(cx) {
+    const f = this.files.find((x) => x.id === this.renaming), name = this.renameInput?.value().trim();
+    if (!f || !name || f.moving) return;
+    if (name === f.name) { this.renaming = null; cx.notify(); return; }
+    if (/[/\\]/.test(name) || name === "." || name === "..") { this.warning = "A file name can't contain / or \\"; cx.notify(); return; }
+    if (f.path) {
+      const to = `${dirname(f.path)}/${name}`;
+      f.moving = true; // the folder's watcher must not take it for deleted
+      try {
+        const r = await exec("sh", ["-c", MOVE, "sh", f.path, to, name.toLowerCase() === f.name.toLowerCase() ? "case" : ""]);
+        if (r.code !== 0) throw new Error(r.stderr.trim() || "Could not rename the file");
+        f.path = to;
+      } catch (e) { this.warning = String(e.message ?? e); cx.notify(); return; }
+      finally { f.moving = false; }
+      setShared("agentee.git.changed", Date.now());
+    }
+    f.name = name;
+    this.renaming = null;
+    this.warning = null;
+    if (extOf(name) !== f.ext && (f.path || extOf(name))) this.recolor(f, extOf(name));
+    else f.editor?.focus();
+    this.say(`Renamed to ${name}`);
+    this.publish();
     cx.notify();
   }
 
@@ -394,6 +601,7 @@ export default class EditorPane extends View {
     this.files.push(file);
     this.activeId = id;
     this.fill(file, "", cx);
+    file.editor.focus();
     this.publish();
     cx.notify();
   }
@@ -457,11 +665,33 @@ export default class EditorPane extends View {
           .child(div().flex_1().min_w(0).truncate().text_color(sign === " " ? t.muted : t.foreground).child(text || " "))))));
   }
 
+  tabs() {
+    try { return JSON.parse(localStorage.getItem("tabs") ?? "{}"); } catch { return {}; }
+  }
+
+  // The tab the + menu made for this copy: the first editor in focus outside the
+  // tab the menu was opened from.
+  findTab(f) {
+    const p = props() ?? {};
+    if (this.tab || !p.key || !f?.tab || f.tab === p.from) return;
+    if (panes().find((x) => x.pane === f.pane)?.mod !== "lofi-j-editor") return;
+    this.tab = f.tab;
+    localStorage.setItem("tabs", JSON.stringify(Object.fromEntries([...Object.entries(this.tabs()), [p.key, f.tab]].slice(-50))));
+  }
+
   consume(cx) {
+    const f = focused();
+    this.findTab(f);
+    // Back on this tab: the status bar and Files show this copy's file again.
+    const here = Boolean(this.tab) && f?.tab === this.tab;
+    if (here && !this.here) this.publish();
+    this.here = here;
+    if (here) this.nameTab();
+    if (this.notice && Date.now() >= this.noticeUntil) { this.notice = null; cx.notify(); }
     const open = shared("agentee.open");
     if (open && open.nonce !== this.lastOpen) {
       this.lastOpen = open.nonce;
-      if (open.tab && this.tab && open.tab !== this.tab) return;
+      if (open.tab && open.tab !== this.tab && (this.tab || props()?.key)) return;
       if (open.root) this.root = open.root;
       cx.spawn(async (cx) => { await this.open(open.path, cx, open.on ?? null); });
     }
@@ -474,7 +704,7 @@ export default class EditorPane extends View {
     const menu = shared("agentee.editor.cmd");
     if (menu && menu.nonce !== this.lastMenu) {
       this.lastMenu = menu.nonce;
-      if (menu.key === this.key) this.menuAction(menu.action, cx);
+      if (menu.key === this.key || (menu.tab && menu.tab === this.tab)) this.menuAction(menu.action, cx);
     }
     // Wrapping changed in Theme settings: rebuild each editor with its current
     // text (unsaved edits stay; undo history starts over).
@@ -491,9 +721,13 @@ export default class EditorPane extends View {
     const f = this.active();
     if (action === "save") cx.spawn(async (cx) => { await this.save(cx); });
     else if (action === "saveas") this.startSaveAs(cx);
+    else if (action === "rename") this.startRename(cx);
     else if (action === "close") this.requestClose(cx);
     else if (action === "diff") this.toggleDiff(cx);
     else if (action === "files") this.fileMenu();
+    else if (action === "pretty" && f) this.pretty(f);
+    else if (action.startsWith("indent:") && f) this.setIndent(f, Number(action.slice(7)));
+    else if (action.startsWith("format:") && f) { this.recolor(f, action.slice(7)); this.publish(); }
     else if (action === "blame" && f?.path) openOverlay({ mod: "lofi-j-git", kind: "dialog", width: 640, height: 620, props: { root: dirname(f.path), file: f.path } });
     cx.notify();
   }
@@ -516,6 +750,7 @@ export default class EditorPane extends View {
     if (f) {
       items.push(mine("Save", "save", chord("lofi-j-editor.save", "mod:lofi-j-editor")));
       items.push(mine("Save as…", "saveas", chord("lofi-j-editor.saveas", "mod:lofi-j-editor")));
+      if (!f.on) items.push(mine("Rename…", "rename"));
       items.push(mine(this.diff ? "Back to the editor" : "Diff with HEAD", "diff"));
       if (f.path) items.push(mine("Git blame", "blame"));
       if (this.files.length > 1) items.push(mine("Open files…", "files"));
@@ -575,6 +810,8 @@ export default class EditorPane extends View {
           else if (this.hovered === file.id) this.hovered = null;
           ctx.notify();
         })
+        // The menu is about the shown file, so show this one first.
+        .on_mouse_down("right", (_e, ctx) => { ctx.stop_propagation(); this.activate(file.id, ctx); this.paneMenu(); })
         .on_mouse_down("left", () => { this.pressed = i; })
         .on_mouse_up("left", (_e, ctx) => {
           const from = this.pressed;
@@ -599,11 +836,11 @@ export default class EditorPane extends View {
     const tool = (id, label) => div().id(id).h(22).px(8).flex().items_center().rounded(4).text_size(11).text_color(t.dim)
       .hover((s) => s.bg(t.hover).text_color(t.foreground)).child(label);
 
-    return v_flex().id("lofi-j-editor").size_full().min_h(0).bg(t.background).text_size(12.5).text_color(t.foreground)
+    return v_flex().id("lofi-j-editor").relative().size_full().min_h(0).bg(t.background).text_size(12.5).text_color(t.foreground)
       .track_focus(this.handle)
       .on_mouse_down("right", (_e, ctx) => { ctx.stop_propagation(); this.paneMenu(); })
       .on_key_down((e, ctx) => {
-        if (e.key === "escape") { this.notice = null; this.pending = null; ctx.notify(); }
+        if (e.key === "escape") { this.saveAs = null; this.renaming = null; this.warning = null; this.notice = null; this.pending = null; ctx.notify(); }
       })
       .child(h_flex().h(32).flex_none().bg(t.chrome).border_b(1).border_color(t.border)
         .child(h_flex().id("ed-strip").flex_1().min_w(0).h_full().overflow_x_scrollbar()
@@ -614,6 +851,12 @@ export default class EditorPane extends View {
         .child(h_flex().h_full().flex_none().pl(4).pr(4).gap(1).items_center().border_l(1).border_color(t.border)
           .when(this.files.length > 1, (el) => el.child(tool("ed-files", `${this.files.length} ⌄`)
             .tooltip("Open files  (Ctrl+PageUp / Ctrl+PageDown)").on_click(() => this.fileMenu())))
+          .when(Boolean(f?.editor) && !f.on && f.ext === "json", (el) => el.child(tool("ed-pretty", "Pretty")
+            .tooltip(`Lay the JSON out again, ${f.indent} spaces per level`).on_click((_e, ctx) => { this.pretty(f); ctx.notify(); })))
+          .when(Boolean(f?.editor) && !f.on, (el) => el.child(tool("ed-indent", `Tab ${f.indent} \u2304`)
+            .tooltip("Spaces per indent").on_click(() => this.indentMenu())))
+          .when(Boolean(f?.editor), (el) => el.child(tool("ed-format", `${f.label} \u2304`)
+            .tooltip("Format: which colors the text gets").on_click(() => this.formatMenu())))
           .child(tool("ed-diff", this.diff ? "Edit" : "Diff").when(this.diff, (el) => el.text_color(t.accent))
             .on_click((_e, ctx) => this.toggleDiff(ctx)))
           .child(tool("ed-blame", "Blame")
@@ -626,7 +869,7 @@ export default class EditorPane extends View {
             .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
             .tooltip("Close the editor pane").on_click(() => this.closePane())
             .child(svg("mods/lofi-j-tabs/icons/close.svg").size(11)))))
-      .when(Boolean(this.notice), (el) => el.child(this.bar(t, this.notice, t.ansi2, [["Dismiss", "dim", (_e, ctx) => { this.notice = null; ctx.notify(); }]])))
+      .when(Boolean(this.warning), (el) => el.child(this.bar(t, this.warning, t.ansi3, [["Dismiss", "dim", (_e, ctx) => { this.warning = null; ctx.notify(); }]])))
       .when(Boolean(f?.error), (el) => el.child(this.bar(t, f.error, t.blocked, [
         ["Overwrite", "primary", (_e, ctx) => ctx.spawn(async (cx) => { await this.overwrite(cx); })],
         ["Reload", "dim", (_e, ctx) => ctx.spawn(async (cx) => { await this.reloadFromDisk(cx); })],
@@ -642,10 +885,15 @@ export default class EditorPane extends View {
         ["Cancel", "dim", (_e, ctx) => { this.pending = null; ctx.notify(); }],
       ])))
       .when(this.saveAs != null && this.saveAs === this.activeId, (el) => el.child(h_flex().px(10).py(6).gap(8).items_center().bg(t.raised).border_b(1).border_color(t.border)
-        .child(div().text_size(11.5).text_color(t.muted).child("Save as"))
+        .child(div().text_size(11.5).text_color(t.muted).child(`Save to ${(this.saveInto(f) ?? "").replace(norm(home()), "~")}/`))
         .child(Input.new(this.saveAsInput).flex_1())
         .child(div().id("ed-saveas-ok").h(22).px(8).flex().items_center().rounded(4).bg(t.solid).text_color(t.solid_foreground)
           .on_click((_e, ctx) => ctx.spawn(async (cx) => { await this.commitSaveAs(cx); })).child("Create"))))
+      .when(this.renaming != null && this.renaming === this.activeId, (el) => el.child(h_flex().px(10).py(6).gap(8).items_center().bg(t.raised).border_b(1).border_color(t.border)
+        .child(div().text_size(11.5).text_color(t.muted).child("Rename to"))
+        .child(Input.new(this.renameInput).flex_1())
+        .child(div().id("ed-rename-ok").h(22).px(8).flex().items_center().rounded(4).bg(t.solid).text_color(t.solid_foreground)
+          .on_click((_e, ctx) => ctx.spawn(async (cx) => { await this.commitRename(cx); })).child("Rename"))))
       .when(this.diff, (el) => el.child(this.diffView(t)))
       .child(v_flex().flex_1().min_h(0)
         .when(!this.diff && Boolean(f?.editor), (el) => el.child(Editor.new(f.editor).id(`ed-code-${f.id}-${f.gen ?? 0}`).flex_1().min_h(0)))
@@ -656,6 +904,9 @@ export default class EditorPane extends View {
           .child(div().text_size(11.5).child("Ctrl/Cmd+S saves · Ctrl/Cmd+W closes the file"))
           .child(div().id("ed-empty-close").h(24).px(10).flex().items_center().rounded(5).mt(4)
             .bg(t.raised).text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground))
-            .on_click(() => this.closePane()).child("Close this pane")))));
+            .on_click(() => this.closePane()).child("Close this pane")))))
+      // Over the text, so nothing moves when it comes and goes.
+      .when(Boolean(this.notice), (el) => el.child(h_flex().absolute().left(0).right(0).bottom(18).justify_center()
+        .child(div().px(12).py(6).rounded(7).bg(t.raised).border(1).border_color(t.border).text_size(12).text_color(t.foreground).child(this.notice))));
   }
 }

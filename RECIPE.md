@@ -34,7 +34,19 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      (Clock, TODO, Spaces, Agents), ticked ones show, unticked ones are hidden
      and the rest take their room. Not there while the sidebar is narrow;
    - footer 40px: theme settings, Herdr settings, machines, keys.
-2. **Tab strip** 31px: work tabs (spinner while an agent works), `+`, and at
+2. **Tab strip** 31px: work tabs (spinner while an agent works), `+` (a menu:
+   Terminal, Text editor (`cmd-e`), agents, spaces, worktrees; Text editor is a tab with only
+   `lofi-j-editor`, on an empty document that the first opened file replaces,
+   new documents save to `~/Desktop`, and the editor's Format menu (JSON, Markdown,
+   SQL, YAML…) picks the highlighting and the extension proposed when saving. `Tab 2/4/6`
+   sets the indent (a file's own is detected) and lays JSON out again, as `Pretty`
+   does (`json.js`: only whitespace changes; invalid JSON is left alone). Code moves
+   its levels (`indent.js`), but is left alone with a notice when its indents are
+   uneven or text may run over lines; Markdown, YAML and text only change Tab.
+   Right-click a tab: Rename file (on disk too, never over another file). The tab is
+   named after its file until someone names it, and a restart reopens its files at
+   the paths they have now. Saved/Renamed show as a 0.6 s toast; not in
+   another machine's space), and at
    the right Files, Agents, System, **Gitea** (pull-request icon),
    **Worktrees** (layers icon), Git and `⋯`. `⋯` opens a dropdown (220px) of
    those six, each with a tick, its icon, name and keys: an unticked one has no

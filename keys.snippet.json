@@ -24,6 +24,7 @@
     "cmd-shift-8": "tab.select:8",
     "cmd-shift-9": "tab.select:9",
     "cmd-shift-a": "lofi-j-tabs.agents",
+    "cmd-e": "lofi-j-tabs.editor",
     "cmd-shift-e": "lofi-j-tabs.files",
     "cmd-shift-g": "lofi-j-tabs.git",
     "cmd-shift-y": "lofi-j-tabs.system",

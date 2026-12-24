@@ -6,6 +6,7 @@
 - 오른쪽 패널: Files · Agents · System · **Gitea**(열린 PR · 이슈) · **Worktrees**(git worktree 목록, 누르면 변경 파일과 diff. 검색, `<>` 로 `code` 열기, diff 안에서 `cmd+f`)
 - 왼쪽 위 `⋯`: 왼쪽에 보일 영역(시계 · TODO · Spaces · Agents)을 체크로 고릅니다
 - 오른쪽 위 `⋯`: 상단에 보일 아이콘을 체크로 고릅니다. 뺀 항목도 단축키로는 열립니다
+- 탭 줄의 `+`: 터미널 · **Text editor**(새 탭에 빈 문서. 새 문서는 `~/Desktop` 에 저장하고, 형식 메뉴에서 JSON · Markdown · SQL 등을 고르면 색이 입혀집니다. JSON 은 `Pretty` 로 정렬하고, `Tab` 메뉴에서 들여쓰기 2 · 4 · 6칸을 고릅니다. JSON 과 코드는 이미 쓴 줄도 바뀌고, Markdown · YAML · 일반 글은 Tab 키만 바뀝니다. 탭을 우클릭하면 파일 이름을 바꿀 수 있습니다) · agent 중에서 골라 새 탭을 엽니다
 - 테마: Ghostty `Dark Modern` 색 (`themes/lofi-j.json`)
 - 단축키: `cmd` 는 분할된 칸, `cmd+shift` 는 탭과 패널을 다룹니다 (아래 표)
 
@@ -64,6 +65,7 @@ sh herdr-lofi-j/extras/cursor/install.sh            # 추가 (되돌리기: --re
 | `cmd+\` · `cmd+-` | 오른쪽 · 아래로 분할 |
 | `cmd+w` | 지금 칸 닫기 (마지막 칸이면 탭). agent 가 있으면 확인 |
 | `cmd+shift+w` | 탭 닫기. agent 가 있으면 확인 |
+| `cmd+e` | Text editor 를 새 탭으로 열기 |
 | `cmd+shift+e` · `a` · `y` · `i` · `o` | Files · Agents · System · Gitea · Worktrees 패널 |
 | `cmd+g` · `cmd+shift+g` | Git 창 (Changes 탭 · Branches 탭) |
 

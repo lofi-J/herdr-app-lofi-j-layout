@@ -70,7 +70,10 @@ export default class Status extends View {
     if (open?.path && pane?.mod === "lofi-j-editor") {
       return this.fileRoot?.path === open.path ? this.fileRoot.root : dirname(open.path);
     }
-    return f?.cwd ?? panes().find((p) => p.tab === f?.tab && p.terminal)?.cwd ?? spaces().find((s) => s.active)?.folder ?? null;
+    return f?.cwd ?? panes().find((p) => p.tab === f?.tab && p.terminal)?.cwd
+      // An empty document in a tab without a terminal: the folder it was opened from.
+      ?? (pane?.mod === "lofi-j-editor" ? open?.root : null)
+      ?? spaces().find((s) => s.active)?.folder ?? null;
   }
 
   look(cx, force = false) {

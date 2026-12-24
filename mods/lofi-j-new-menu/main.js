@@ -14,7 +14,7 @@ function openTab(space, agent) {
 }
 
 function shortcut(name) {
-  const k = keys().find(b => b.section === "global" && b.action === name);
+  const k = keys().find(b => (b.section === "global" || b.section === "layout:lofi-j") && b.action === name);
   if (!k?.keys.trim()) return "";
   const mac = window()?.platform === "macos";
   const names = mac ? { ctrl: "⌃", alt: "⌥", shift: "⇧", cmd: "⌘", fn: "fn" } : { ctrl: "Ctrl", alt: "Alt", shift: "Shift", cmd: "Super", fn: "Fn" };
@@ -58,7 +58,7 @@ export default class NewMenu extends View {
     const space = spaces().find(s => s.active);
     const installed = this.agents.filter(a => a.installed);
     const choices = [...installed, ...this.agents.filter(a => !a.installed).slice(0, 2)];
-    return v_flex().min_h(0).w_full().h(Math.min(491, 167 + Math.max(1, choices.length) * 31)).bg(t.popover).p(5).text_size(12.8)
+    return v_flex().min_h(0).w_full().h(Math.min(522, 198 + Math.max(1, choices.length) * 31)).bg(t.popover).p(5).text_size(12.8)
       .id("new-menu").track_focus(this.handle)
       .on_key_down((e) => {
         if (e.modifiers.control || e.modifiers.platform || e.modifiers.alt) return;
@@ -68,6 +68,8 @@ export default class NewMenu extends View {
         openTab(space, agent);
       })
       .child(this.row("terminal", svg("mods/lofi-j-new-menu/icons/shell.svg").size(14), "Terminal", () => openTab(space), shortcut("tab.new")))
+      // The editor writes on this computer only, so not in another machine's space.
+      .child(this.row("editor", svg("mods/workspace-chrome/square-pen.svg").size(14), "Text editor", () => run("lofi-j-tabs.editor"), space?.machine ? "this computer only" : shortcut("lofi-j-tabs.editor"), Boolean(space) && !space.machine))
       .child(div().px(9).pt(8).pb(4).text_size(11).text_color(t.dim).child("Start an agent"))
       .child(v_flex().flex_1().min_h(0).overflow_y_scrollbar()
         .children(choices.map((a, i) => this.row(a.key, a.tint ? svg(a.icon).size(14).text_color(t.foreground) : image(a.icon).size(14), a.name,

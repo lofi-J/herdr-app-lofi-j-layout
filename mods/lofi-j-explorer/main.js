@@ -32,6 +32,11 @@ function location(followCwd = null) {
   // focused pane. The tab's terminal may be somewhere else (often home), and
   // following it made Files jump away from the file the person was editing.
   const open = shared("agentee.editor");
+  // In a tab with only an editor (the + menu's Text editor), stay in the folder it
+  // was opened from: a document saved to the Desktop shouldn't move Files there.
+  if (open?.root && pane?.mod === "lofi-j-editor" && !space?.machine && !panes().some((p) => p.tab === f.tab && p.terminal)) {
+    return { cwd: open.root, on: null, space: space?.id, tab: f?.tab };
+  }
   if (open?.path && pane?.mod === "lofi-j-editor" && !space?.machine && followCwd) {
     return { cwd: followCwd, on: null, space: space?.id, tab: f?.tab };
   }
@@ -380,7 +385,7 @@ export default class Explorer extends View {
       run("pane.focus", { pane: pane.pane });
       return;
     }
-    run("pane.split", { direction: "right", mod: "lofi-j-editor", props: { path, root: this.root, on: this.on ?? null } });
+    run("pane.split", { direction: "right", mod: "lofi-j-editor", props: { path, root: this.root, on: this.on ?? null, id: `${Date.now()}-${Math.random()}` } });
   }
 
   // ---- search -------------------------------------------------------------

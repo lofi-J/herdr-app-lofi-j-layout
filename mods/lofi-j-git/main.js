@@ -602,7 +602,7 @@ export default class AgenteeGit extends View {
       setShared("agentee.open", { path, root, on: null, tab: target.tab, nonce: `${Date.now()}-${Math.random()}` });
       run("pane.focus", { pane: target.pane });
     } else {
-      run("pane.split", { direction: "right", mod: "lofi-j-editor", props: { path, root, on: null } });
+      run("pane.split", { direction: "right", mod: "lofi-j-editor", props: { path, root, on: null, id: `${Date.now()}-${Math.random()}` } });
     }
   }
 
