@@ -52,6 +52,11 @@ If a name is taken by something that is not an earlier Lofi-J (a different
 `layouts/lofi-j.json` or `mods/lofi-j-*`), stop and ask: the Herdr manual says
 never overwrite another layout; rename instead.
 
+Optional, only if the person uses Cursor CLI and says yes: it writes outside the
+Herdr home. `sh herdr-lofi-j/extras/cursor/install.sh` adds hooks to
+`~/.cursor/hooks.json` (backed up, other hooks kept) so Cursor CLI shows up in
+AGENTS. `--remove` undoes it.
+
 ## 2. Check the result
 
 ```sh

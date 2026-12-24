@@ -45,6 +45,16 @@ sh herdr-lofi-j/install.sh
 
 스크립트가 바꾸는 파일은 모두 `*.bak-<시각>` 으로 백업합니다. 이미 쓰고 있는 단축키는 덮어쓰지 않고 목록으로 알려 줍니다. 마지막에 레이아웃을 lofi-j 로 바꾸고, 빠진 준비물이 있으면 "still to do" 로 알려 줍니다.
 
+## 선택: Cursor CLI 를 AGENTS 에 표시하기
+
+Cursor CLI(`agent`)는 상태를 터미널에 알리지 않아 AGENTS 에 뜨지 않습니다. 아래를 실행하면 Cursor hook 이 대신 알려 줍니다.
+
+```sh
+sh herdr-lofi-j/extras/cursor/install.sh            # 추가 (되돌리기: --remove)
+```
+
+`~/.cursor/hooks.json` 에 추가만 하고 기존 hook 은 그대로 둡니다. 이미 켜 둔 Cursor CLI 는 다시 시작해야 합니다. 명령 승인을 기다리는 동안에도 작업 중으로 보입니다.
+
 ## 단축키 (lofi-j 레이아웃에서만)
 
 | 키 | 동작 |

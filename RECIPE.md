@@ -28,7 +28,8 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      min 90px, TODO 28px (under 60px it shows folded); drag a line between them to change the split (it
      turns `accent` under the pointer); a list longer than its part scrolls.
      An AGENTS row is the agent's icon, the session's name (its space in the
-     tooltip), the time since it changed and its state;
+     tooltip), the time since it changed and its state. Only programs that report
+     a status (OSC 7501) show; `extras/cursor` adds Cursor CLI with its hooks;
    - `⋯` at the right end of the brand bar: a dropdown (200px) of these sections
      (Clock, TODO, Spaces, Agents), ticked ones show, unticked ones are hidden
      and the rest take their room. Not there while the sidebar is narrow;
