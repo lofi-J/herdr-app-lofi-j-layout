@@ -63,7 +63,7 @@ sh herdr-lofi-j/extras/cursor/install.sh            # 추가 (되돌리기: --re
 |---|---|
 | `cmd+]` · `cmd+[` · `cmd+1~9` | 다음 · 이전 · 번호로 분할된 칸 이동 |
 | `cmd+shift+]` · `cmd+shift+[` · `cmd+shift+1~9` | 다음 · 이전 · 번호로 탭 이동 |
-| `cmd+\` · `cmd+-` | 오른쪽 · 아래로 분할 |
+| `cmd+\` · `cmd+shift+\` | 오른쪽 · 아래로 분할 |
 | `cmd+w` | 지금 칸 닫기 (마지막 칸이면 탭). agent 가 있으면 확인 |
 | `cmd+shift+w` | 탭 닫기. agent 가 있으면 확인 |
 | `cmd+e` | Text editor 를 새 탭으로 열기 |

@@ -116,7 +116,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
 - **`lofi-j-amber`**: the same layout and keys with `themes/lofi-j-amber.json`. A
   change to the layout or its keys goes in both; the mods are shared.
 - **Keys** (section `layout:lofi-j`): `cmd-]`/`[`/`1..9` split panes,
-  `cmd-shift-]`/`[`/`1..9` tabs, `cmd-\` / `cmd--` split right / down,
+  `cmd-shift-]`/`[`/`1..9` tabs, `cmd-\` / `cmd-shift-\` split right / down,
   `cmd-shift-e`/`a`/`y`/`i`/`o` Files/Agents/System/Gitea/Worktrees. The Git dialog (`lofi-j-git`) has no
   button or key; Files' `branches…` and Blame open it.
 

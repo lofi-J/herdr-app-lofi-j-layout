@@ -1,6 +1,6 @@
 {
   "layout:lofi-j": {
-    "cmd--": "pane.split:down",
+    "cmd-shift-\\": "pane.split:down",
     "cmd-1": "lofi-j-tabs.pane-1",
     "cmd-2": "lofi-j-tabs.pane-2",
     "cmd-3": "lofi-j-tabs.pane-3",
@@ -32,7 +32,7 @@
     "cmd-shift-o": "lofi-j-tabs.worktrees"
   },
   "layout:lofi-j-amber": {
-    "cmd--": "pane.split:down",
+    "cmd-shift-\\": "pane.split:down",
     "cmd-1": "lofi-j-tabs.pane-1",
     "cmd-2": "lofi-j-tabs.pane-2",
     "cmd-3": "lofi-j-tabs.pane-3",
