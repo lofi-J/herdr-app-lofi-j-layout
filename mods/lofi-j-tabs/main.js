@@ -2,7 +2,7 @@
 // Drag a tab onto another to move it; the + sits right after the last tab.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { spaces, panes, focused, home, run, openOverlay, theme, window, layout, settings, shared, setShared, nextCommand, notify } from "herdr";
+import { spaces, panes, focused, run, openOverlay, theme, window, layout, settings, shared, setShared, nextCommand, notify } from "herdr";
 
 // A working agent's tab: a spinner in the theme's `working` colour.
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -15,7 +15,6 @@ const TOOLS = [
   { id: "panel-system", icon: "cpu", name: "System", command: "system" },
   { id: "panel-gitea", icon: "pull-request", name: "Gitea", command: "gitea" },
   { id: "panel-worktrees", icon: "layers", name: "Worktrees", command: "worktrees" },
-  { id: "git", icon: "branch", name: "Git", command: "git" },
 ];
 const HIDDEN_KEY = "lofi-j.tabs.hidden"; // { [tool id]: true }, kept across restarts
 const MENU_WIDTH = 220;
@@ -27,15 +26,6 @@ function find(node, id) {
     if (found) return found;
   }
   return null;
-}
-
-// A tab lives in a space, and tab.new from a mod with none open fails ("no
-// space yet: make one first"). Actions that make a tab right away get the
-// space they need first. The + is not one of them: it only opens the picker,
-// and the choice there makes the space (lofi-j-new-menu), so the click never
-// leaves a stray terminal behind.
-function ensureSpace() {
-  if (!spaces().some((s) => s.active)) run("space.new");
 }
 
 export default class Tabs extends View {
@@ -50,7 +40,7 @@ export default class Tabs extends View {
       if ((spaces().find((s) => s.active)?.tabs ?? []).some((x) => x.status === "working")) { this.frame++; cx.notify(); }
     });
     // Custom keys (keys.json "lofi-j-tabs.<command>"): the same as the
-    // top-right buttons, plus Git opened on its Changes view.
+    // top-right buttons, and the tab and pane keys.
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
@@ -59,9 +49,7 @@ export default class Tabs extends View {
         else if (command === "system") this.togglePanel("panel-system");
         else if (command === "gitea") this.togglePanel("panel-gitea");
         else if (command === "worktrees") this.togglePanel("panel-worktrees");
-        else if (command === "git") this.openGitDialog(null);
         else if (command === "editor") this.openEditor();
-        else if (command === "git-changes") this.openGitDialog("changes");
         else if (command === "close-tab") this.closeTab(focused()?.tab ?? null);
         else if (command === "close") this.closeFocused();
         else if (command === "pane-next") this.focusPane((i, n) => (i + 1) % n);
@@ -163,14 +151,6 @@ export default class Tabs extends View {
     const f = focused(), list = panes();
     const root = f?.cwd ?? list.find((p) => p.tab === f?.tab && p.terminal && p.cwd)?.cwd ?? space.folder;
     run("tab.new", { name: "Editor", space: space.id, mod: "lofi-j-editor", props: { blank: true, root, from: f?.tab ?? null, key: `${Date.now()}-${Math.random()}` } });
-  }
-
-  openGitDialog(action) {
-    const f = focused();
-    const g = shared("agentee.git.status");
-    const pane = f?.pane ? panes().find((p) => p.pane === f.pane) : null;
-    const root = (pane?.mod === "lofi-j-editor" ? g?.cwd : null) ?? f?.cwd ?? spaces().find((s) => s.active)?.folder ?? home();
-    openOverlay({ mod: "lofi-j-git", kind: "dialog", width: 520, height: 520, props: action ? { root, action } : { root } });
   }
 
   // The right panel (Files, Agents, System) belongs to the window's layout, so
@@ -290,46 +270,7 @@ export default class Tabs extends View {
         run("layout.select", { stack: "panel-body", child: id });
       })
       .child(svg(`mods/lofi-j-tabs/icons/${icon}.svg`).size(15));
-    const f = focused();
-    // The status bar resolves the open editor file's project root; use the same
-    // root for the overlay, so Git opens the repository Files shows.
-    const g = shared("agentee.git.status");
-    const pane = f?.pane ? panes().find((p) => p.pane === f.pane) : null;
-    const projectRoot = (pane?.mod === "lofi-j-editor" ? g?.cwd : null) ?? f?.cwd ?? spaces().find((s) => s.active)?.folder ?? home();
-    // What the status bar's git read says is waiting here: a dot on the Git
-    // button (conflicts or something to pull: red, changes: amber, to push: green).
-    const waiting = g ? [
-      g.conflicted > 0 ? `${g.conflicted} conflict${g.conflicted === 1 ? "" : "s"}` : null,
-      g.changes > 0 ? `${g.changes} change${g.changes === 1 ? "" : "s"} to commit` : null,
-      g.ahead > 0 ? `${g.ahead} commit${g.ahead === 1 ? "" : "s"} to push` : null,
-      g.behind > 0 ? `${g.behind} commit${g.behind === 1 ? "" : "s"} to pull` : null,
-    ].filter(Boolean) : [];
-    const gitDot = !g ? null : g.conflicted > 0 || g.behind > 0 ? t.blocked : g.changes > 0 ? t.ansi3 : g.ahead > 0 ? t.done : null;
-    const gitTip = g ? `Git · ${g.branch ?? "detached"}${waiting.length ? `\n${waiting.join(" · ")}` : " · nothing to commit, push or pull"}` : "Git branches";
-    // Theme settings → Git → Open as a tab: focus or make a Git tab in this
-    // space; otherwise open the dialog over the work area.
-    const openGit = () => {
-      if (shared("agentee.settings")?.git?.openInTab === true) {
-        const active = spaces().find((s) => s.active);
-        const tabs = new Set((active?.tabs ?? []).map((t) => t.id));
-        const pane = panes().find((p) => p.mod === "lofi-j-git" && tabs.has(p.tab));
-        if (pane) {
-          run("tab.select", { id: pane.tab });
-          run("pane.focus", { pane: pane.pane });
-          return;
-        }
-        ensureSpace();
-        run("tab.new", { name: "Git", mod: "lofi-j-git" });
-        return;
-      }
-      openOverlay({ mod: "lofi-j-git", kind: "dialog", width: 520, height: 520, props: { root: projectRoot } });
-    };
     const hidden = shared(HIDDEN_KEY) ?? {};
-    const gitButton = () => div().id("top-git").size(26).flex_none().flex().items_center().justify_center().rounded(6).relative()
-      .text_color(t.dim).cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground)).tooltip(gitTip)
-      .on_mouse_down("left", stop).on_click(() => openGit())
-      .child(svg("mods/lofi-j-tabs/icons/branch.svg").size(15))
-      .when(Boolean(gitDot), (el) => el.child(div().absolute().top(3).right(3).size(7).rounded_full().bg(gitDot).border_1().border_color(t.chrome)));
     const lightsPadding = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
       ? Math.max(10, (root.traffic_lights[0] + 64) / (settings().zoom ?? 1) - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
       : 10;
@@ -339,8 +280,7 @@ export default class Tabs extends View {
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().overflow_x_scrollbar()
         .children([...shown.map(item), plus]))
       .child(h_flex().h(31).flex_none().items_center().gap(1)
-        .children(TOOLS.filter((x) => x.id !== "git" && !hidden[x.id]).map((x) => panelButton(x.id, x.icon, x.name)))
-        .when(!hidden.git, (el) => el.child(gitButton()))
+        .children(TOOLS.filter((x) => !hidden[x.id]).map((x) => panelButton(x.id, x.icon, x.name)))
         .child(div().id("top-more").size(26).flex_none().flex().items_center().justify_center().rounded(6)
           .text_color(t.dim).cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground)).tooltip("보일 아이콘 고르기")
           .on_mouse_down("left", stop).on_click((e) => {
