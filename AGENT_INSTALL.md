@@ -98,7 +98,8 @@ and issues. Do not claim it works unless you saw it.
   it copies the icons of the apps it lists into the Herdr home's `data/lofi-j-system/icons/`.
 - `lofi-j-agents-list` reads Claude Code's session and sub-agent records in
   `~/.claude` every 3 seconds, and with `ps` only the `HC_TERMINAL_ID` of those
-  processes, to list running sub-agents. Nothing leaves the computer.
+  processes, to list running sub-agents. `lofi-j-subagent` shows one's log when
+  its row is clicked, read only. Nothing leaves the computer.
 - `lofi-j-settings` stores its settings in `<home>/agentee-settings.json`
   (shared with Agentee, which these mods come from). Its update check is off
   by default here: it checks Agentee's repository, not this one.

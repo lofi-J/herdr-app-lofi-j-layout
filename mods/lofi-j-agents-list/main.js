@@ -221,7 +221,7 @@ export default class Agents extends View {
   }
 
   // A sub-agent inside Claude Code: what it does, how long, and how it stands. It has no
-  // terminal to show, so a click goes to its parent.
+  // terminal, so a click opens its log instead of a screen.
   insideRow(t, s, parent) {
     const k = s.inside;
     const working = k.status === "working";
@@ -232,7 +232,7 @@ export default class Agents extends View {
       .cursor_pointer()
       .hover((el) => el.bg(t.hover))
       .tooltip([k.name, [k.kind, k.model].filter(Boolean).join(" \u00b7 "), `${k.status} \u00b7 ${took}`].filter(Boolean).join("\n"))
-      .on_click(() => run("pane.focus", { pane: parent.pane }))
+      .on_click(() => openOverlay({ mod: "lofi-j-subagent", kind: "dialog", width: 0.7, height: 0.8, props: { log: k.log, name: k.name, model: k.model, parent: parent.pane } }))
       .children(this.lines(t, s))
       // One line always: the name gives way, the model stays whole.
       .child(h_flex().flex_1().min_w(0).items_center().gap(4)

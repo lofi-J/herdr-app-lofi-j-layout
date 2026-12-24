@@ -34,7 +34,9 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      a status (OSC 7501) show; `extras/cursor` adds Cursor CLI with its hooks;
      Under it, its sub-agents: those in terminals (`hc run`) and Claude Code's own
      (`subagents.js`: task (170px at most, always one line), model, time, spinner / check / ring; finished ones stay five
-     minutes, three at most). The terminal is found by `HC_TERMINAL_ID`, not guessed.
+     minutes, three at most). The terminal is found by `HC_TERMINAL_ID`, not guessed. Claude Code's own have
+     no terminal, so a click opens `lofi-j-subagent`: a dialog that follows its log
+     (the task, what it says, tool calls and results), with `Go to parent`.
    - `⋯` at the right end of the brand bar: a dropdown (200px) of these sections
      (Clock, TODO, Spaces, Agents), ticked ones show, unticked ones are hidden
      and the rest take their room. Not there while the sidebar is narrow;

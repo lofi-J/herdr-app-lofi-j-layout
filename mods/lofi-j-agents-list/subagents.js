@@ -65,6 +65,7 @@ export function read(stdout, now) {
     const list = out.get(session.terminal) ?? out.set(session.terminal, []).get(session.terminal);
     list.push({
       id: agent,
+      log: path.replace(/\.meta\.json$/, ".jsonl"),
       name: (meta.description || meta.name || meta.agentType || agent).replace(/\s+/g, " ").trim(),
       kind: meta.agentType ?? "",
       // The one its log says it runs on; before the first answer, the one asked for.
