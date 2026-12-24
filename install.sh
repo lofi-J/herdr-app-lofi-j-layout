@@ -72,7 +72,7 @@ done
 
 # 4. Fonts this machine doesn't have fall back -------------------------------
 python3 -I - "$HOME_DIR" <<'PY'
-import json, os, re, shutil, subprocess, sys
+import json, os, shutil, subprocess, sys
 
 home = sys.argv[1]
 
@@ -97,17 +97,6 @@ for name in ("lofi-j", "lofi-j-amber"):
     with open(layout, "w", encoding="utf-8") as f:
         json.dump(d, f, indent=2, ensure_ascii=False)
         f.write("\n")
-
-clock = os.path.join(home, "mods", "lofi-j-clock", "main.js")
-src = open(clock, encoding="utf-8").read()
-m = re.search(r'const CLOCK_FONT = "([^"]*)";', src)
-if m and not have(m.group(1)):
-    for alt in ("Georgia", "Times New Roman", "Noto Serif", "DejaVu Serif", "Liberation Serif"):
-        if have(alt):
-            print(f"    clock font '{m.group(1)}' not installed: using {alt}")
-            src = src.replace(m.group(0), f'const CLOCK_FONT = "{alt}";')
-            open(clock, "w", encoding="utf-8").write(src)
-            break
 PY
 
 # 5. Keys: add, never replace ---------------------------------------------------

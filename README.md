@@ -2,7 +2,7 @@
 
 [Herdr 앱](https://herdr.dev)용 레이아웃 · 테마 · 확장 기능 묶음입니다. [Agentee](https://github.com/abdh01h/herdr-agentee-theme) 를 바탕으로 만들었습니다.
 
-- 왼쪽 사이드바: 날짜 · 초 단위 시계, Spaces, Agents
+- 왼쪽 사이드바: 날짜 · 초 단위 디지털 시계, Spaces, Agents
 - 오른쪽 패널: Files · Agents · System · **Gitea**(열린 PR · 이슈) · **Worktrees**(git worktree 목록, 누르면 변경 파일과 diff. 검색, `<>` 로 `code` 열기, diff 안에서 `cmd+f`)
 - 왼쪽 위 `⋯`: 왼쪽에 보일 영역(시계 · TODO · Spaces · Agents)을 체크로 고릅니다
 - 오른쪽 위 `⋯`: 상단에 보일 아이콘을 체크로 고릅니다. 뺀 항목도 단축키로는 열립니다
@@ -23,7 +23,7 @@
 | 저장소 `origin` 이 그 Gitea | Gitea 패널 | `git remote get-url origin` |
 | `code` 명령 (선택) | Worktrees 의 `<>` 버튼 | VS Code 명령 팔레트 → `Shell Command: Install 'code' command in PATH`. Cursor 가 `code` 를 차지했으면 Cursor 가 열립니다 |
 | Node.js (선택) | Agents 패널의 토큰 수 | 없으면 그 숫자만 비어 보입니다 |
-| 글꼴 (선택) | 모양 | Anthropic Mono Web · Anthropic Sans Text · Baskerville. 없으면 설치 스크립트가 기본 글꼴로 바꿉니다 |
+| 글꼴 (선택) | 모양 | Anthropic Mono Web · Anthropic Sans Text. 없으면 설치 스크립트가 기본 글꼴로 바꿉니다 |
 
 토큰은 `gt` 가 보관합니다. Lofi-J 의 어떤 파일도 토큰을 읽거나 저장하지 않으며, agent 에게 토큰을 알려 줄 필요도 없습니다.
 

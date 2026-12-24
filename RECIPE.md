@@ -1,7 +1,7 @@
 # Lofi-J
 
 A calm grey workspace for running coding agents next to a Gitea repo: Agentee's
-sidebar, tab strip and tool panel in Ghostty's Dark Modern colours, a serif
+sidebar, tab strip and tool panel in Ghostty's Dark Modern colours, a digital
 date-and-seconds clock above the spaces, and a Gitea panel that lists the open
 pull requests and issues of the repo you are in.
 
@@ -16,8 +16,9 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
 1. **Sidebar** (`chrome` `#181818`), top to bottom:
    - brand bar 40px: the logo (`mods/lofi-j-chrome/logo.png`, 16px, radius 4: the
      size of Herdr's own in its default layout) and **Lofi-J**, search, panel and sidebar toggles;
-   - clock (weight 1): `12.22 (火)` in Baskerville 16 `#d0d0d0`, then
-     `11:38:02` in Baskerville 22 semibold `#cccccc`, centred, 10px apart;
+   - clock 28px: `2026.12.24 木` at the left, 12px in `muted`; `11:38:02` at the
+     right in `accent`, seven-segment digits 11×17px drawn with boxes, unlit
+     segments at 8%. Under 220px only the time shows;
    - TODO (weight 7): header with `TODO` as a button, the open count and `완료 N개 지우기` when some
      are done; an input (Enter adds, newest first); rows of a 14px checkbox,
      the wrapping text (click to edit: Enter or leaving saves, Esc cancels) and
@@ -182,7 +183,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
 
 1. `herdr-app check` passes for every `mods/lofi-j-*`.
 2. `herdr-app status` shows `"layout": "lofi-j"`, `"errors": []`.
-3. The clock shows `MM.DD (曜)` and seconds that change.
+3. The clock shows `YYYY.MM.DD 曜` and seconds that change.
 4. In a Gitea repo with `gt` logged in, `cmd-shift-i` lists the open PRs and
    issues, and a click opens one in the browser.
 5. Without `gt`, the Gitea panel shows the install message instead of a list.

@@ -22,7 +22,7 @@ Never ask for, print or store their token: they set it up themselves.
 | Gitea panel | **`gt` logged in**: `gt auth login` with the Gitea URL and a personal **access token** (Gitea → Settings → Applications → Generate token; scopes `read:repository`, `read:issue`) | `gt auth status` |
 | Gitea panel | the repo's `origin` remote points at that Gitea | `git remote get-url origin` in the repo |
 | Agents panel tokens | Node.js (optional) | `command -v node` |
-| look (optional) | the fonts in `layouts/lofi-j.json` (`font`, `ui_font`) and the clock's `CLOCK_FONT` (Baskerville) | the installer checks and falls back |
+| look (optional) | the fonts in `layouts/lofi-j.json` (`font`, `ui_font`) | the installer checks and falls back |
 
 If `gt` is missing or not logged in, the install still works: say that the
 Gitea panel will show a setup message until the person runs `gt auth login`.
@@ -40,8 +40,7 @@ Read `install.sh` before running it. It:
 - backs up what it replaces as `*.bak-<time>`,
 - copies `layouts/lofi-j.json` + `.svg`, `themes/lofi-j.json`, the same three for
   `lofi-j-amber` (the same layout in amber) and every `mods/lofi-j-*`,
-- drops `font` / `ui_font` the machine lacks (Herdr's defaults apply) and picks
-  an installed serif for the clock,
+- drops `font` / `ui_font` the machine lacks (Herdr's defaults apply),
 - merges `keys.snippet.json` into `keys.json` **without replacing** a key the
   person already uses (it lists the ones it kept),
 - runs `herdr-app check` on every mod, then `layout.switch lofi-j` and

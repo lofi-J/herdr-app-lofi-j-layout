@@ -32,7 +32,7 @@
             "mod": "lofi-j-clock"
           },
           "size": {
-            "weight": 1
+            "px": 28
           },
           "min": 28
         },
