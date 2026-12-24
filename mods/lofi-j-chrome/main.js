@@ -1,5 +1,5 @@
 // Agentee chrome: the sidebar's top brand bar and its foot.
-//   brand  : wordmark, search, sidebar toggle, ⋯ (which sections show)
+//   brand  : wordmark, search, ⋯ (which sections show)
 //   footer : Theme settings, Herdr settings, Add machine and the keybind list
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, set_theme } from "gpui-base";
@@ -16,11 +16,6 @@ function find(node, id) {
   return null;
 }
 
-const panelShown = () => {
-  const panel = find(layout(), "panel");
-  return Boolean(panel) && !panel.hidden;
-};
-
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 180;
 
 function keyFor(action) {
@@ -36,10 +31,10 @@ function keyFor(action) {
   return mac ? mods.join("") + key : [...mods, key].join("+");
 }
 
-function toggleSidebar() {
-  const width = find(layout(), "sidebar")?.size?.px;
-  if (!narrow()) setShared("sidebar.width", width);
-  run("layout.resize", { id: "sidebar", px: narrow() ? shared("sidebar.width") ?? 256 : window()?.platform === "macos" ? 76 : 44 });
+// Nothing folds the sidebar any more: one left folded by an earlier version
+// opens again.
+function unfold() {
+  if (props()?.role === "brand" && narrow()) run("layout.resize", { id: "sidebar", px: Math.max(shared("sidebar.width") ?? 0, 256) });
 }
 
 export default class Chrome extends View {
@@ -88,7 +83,7 @@ export default class Chrome extends View {
       } catch { /* older host without set_theme */ }
     };
     cx.timer.every(1000, (timerCx) => syncBase(timerCx));
-    cx.spawn(async (cx) => { syncBase(cx); });
+    cx.spawn(async (cx) => { syncBase(cx); unfold(); });
     // The theme's own settings file, so panels follow it before Settings is opened.
     cx.spawn(async (cx) => {
       try {
@@ -134,14 +129,6 @@ export default class Chrome extends View {
         .child(image("mods/lofi-j-chrome/logo.png").size(16).rounded(4).flex_none())
         .when(!narrow(), (el) => el.child(div().font_semibold().text_size(13).text_color(t.foreground).child(props()?.title ?? "Agentee"))))
       .when(!narrow(), (el) => el.child(this.button(t, "search", "search", () => run("mod.open", { name: "picker" }), "Find a command or file")))
-      // A toggle, like the window bar's tools: hides the panel when it shows.
-      .when(!narrow(), (el) => el.child(this.button(t, "panel", "folder", () => {
-        if (panelShown()) { run("layout.hide", { id: "panel" }); return; }
-        run("layout.show", { id: "panel" });
-        run("layout.select", { stack: "panel-body", child: "panel-files" });
-      }, panelShown() ? "Hide Files, Agents and System" : "Show Files, Agents and System")
-        .when(panelShown(), (b) => b.bg(t.raised).text_color(t.accent))))
-      .child(this.button(t, "sidebar-toggle", "sidebar", toggleSidebar, narrow() ? "Show sidebar" : "Hide sidebar"))
       // Which of the sidebar's sections show (lofi-j-tools-menu).
       .when(!narrow(), (el) => el.child(this.button(t, "sidebar-more", "more", (e) => {
         const b = e.bounds;
