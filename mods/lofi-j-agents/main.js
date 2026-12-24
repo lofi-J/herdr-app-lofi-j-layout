@@ -25,6 +25,37 @@ function nodeCandidates() {
   return ["node"];
 }
 
+// A Node from a version manager (nvm, Volta, mise, asdf, fnm) is on the PATH of an
+// interactive shell only, which an app opened from the Dock doesn't get. Prints
+// the path of nvm's default, else its newest, else another manager's.
+const FIND_NODE = `ok() { [ -x "$1" ] && "$1" --version >/dev/null 2>&1 && { echo "$1"; exit 0; }; }
+nvm="\${NVM_DIR:-$HOME/.nvm}"
+want=$(cat "$nvm/alias/default" 2>/dev/null); want=\${want#v}
+case "$want" in [0-9]*)
+  for d in $(ls -d "$nvm/versions/node/v$want" "$nvm/versions/node/v$want".* 2>/dev/null | sort -t. -k2,2n -k3,3n -r); do ok "$d/bin/node"; done ;;
+esac
+for d in $(ls "$nvm/versions/node" 2>/dev/null | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n -r); do ok "$nvm/versions/node/v$d/bin/node"; done
+for p in "$HOME/.volta/bin/node" "$HOME/.local/share/mise/shims/node" "$HOME/.asdf/shims/node" \\
+  "$HOME/.local/share/fnm/aliases/default/bin/node" "$HOME/Library/Application Support/fnm/aliases/default/bin/node"; do ok "$p"; done
+exit 1`;
+
+async function findNode() {
+  for (const candidate of nodeCandidates()) {
+    try {
+      if ((await exec(candidate, ["--version"])).code === 0) return candidate;
+    } catch {
+      // Try the next known location.
+    }
+  }
+  if (window()?.platform === "windows") return null;
+  try {
+    const found = await exec("sh", ["-c", FIND_NODE]);
+    return found.code === 0 ? found.stdout.trim() || null : null;
+  } catch {
+    return null;
+  }
+}
+
 function agentSettings() {
   const all = shared("agentee.settings");
   const value = all && typeof all === "object" && all.agents && typeof all.agents === "object" ? all.agents : {};
@@ -225,16 +256,7 @@ export default class AgentsPanel extends View {
       let next = null;
       let error = null;
       try {
-        if (!this.nodeBinary) {
-          for (const candidate of nodeCandidates()) {
-            try {
-              const probe = await exec(candidate, ["--version"]);
-              if (probe.code === 0) { this.nodeBinary = candidate; break; }
-            } catch {
-              // Try the next known location.
-            }
-          }
-        }
+        this.nodeBinary ??= await findNode();
         if (!this.nodeBinary) throw new Error("Node.js was not found; agent session logs cannot be read");
         const result = await exec(this.nodeBinary, [script, "--home", home(), "--cache", cache]);
         if (result.code !== 0) throw new Error(result.stderr || `node exited ${result.code}`);
