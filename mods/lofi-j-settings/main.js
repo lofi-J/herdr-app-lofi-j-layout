@@ -26,6 +26,7 @@ const CONTRACT_DEFAULTS = {
   system: {
     enabled: true,
     interval: 2,
+    showApps: true,
     showCpu: true,
     showGpu: true,
     showRam: true,
@@ -150,6 +151,7 @@ const SECTIONS = [
     rows: [
       { group: "system", key: "enabled", kind: "toggle", label: "Enabled", help: "Run the probes at all." },
       { group: "system", key: "interval", kind: "number", label: "Refresh interval", help: "Seconds between samples (minimum 1)." },
+      { group: "system", key: "showApps", kind: "toggle", label: "Top apps", help: "Which apps and projects use the CPU and memory." },
       { group: "system", key: "showCpu", kind: "toggle", label: "CPU", help: "Usage, cores, clock and temperature." },
       { group: "system", key: "showGpu", kind: "toggle", label: "GPU", help: "Model, utilization, VRAM and temperature." },
       { group: "system", key: "showRam", kind: "toggle", label: "Memory", help: "Used, available and swap." },

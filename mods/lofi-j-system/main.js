@@ -6,17 +6,23 @@
 // writes shared state: theme settings are read from shared("agentee.settings")
 // on every render, with appHome()/agentee-settings.json only as an init fallback.
 
-import { View, div } from "gpui-kit";
+import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { appHome, layout, readTextFile, shared, theme } from "herdr";
+import { appHome, exec, home, layout, readTextFile, shared, theme, window } from "herdr";
+import { Apps } from "./apps.js";
 import { collect } from "./probe.js";
 import { bytes, clamp, clock, mhz, num, percent, rate, tempC, uptime } from "./format.js";
 
 const HISTORY_LENGTH = 40;
+const ICONS = "mods/lofi-j-system/icons";
+// Herdr's own logos; true: one colour, drawn in the text's.
+const AGENT_ICONS = { claude: false, codex: true, "cursor-agent": true, opencode: true, gemini: false, pi: false };
+const APP_ROWS = 8; // rows of "Top apps", and processes of an opened one
 
 const SYSTEM_DEFAULTS = {
   enabled: true,
   interval: 2,
+  showApps: true,
   showCpu: true,
   showGpu: true,
   showRam: true,
@@ -146,6 +152,10 @@ export default class SystemMonitor extends View {
   init(_props, cx) {
     this.probeState = { windows: {}, linux: {}, macos: {} };
     this.data = null;
+    this.apps = new Apps((command, args) => exec(command, args));
+    this.appRows = null;
+    this.appSort = "cpu"; // or "rss"
+    this.appOpen = null; // the opened row's key
     this.error = null;
     this.paused = false;
     this.inFlight = false;
@@ -211,6 +221,20 @@ export default class SystemMonitor extends View {
         result = await collect(this.probeState, { slow });
       } catch (error) {
         result = { at: Date.now(), errors: [String(error && error.message ? error.message : error)] };
+      }
+      // After the probe, whose core count the shares need.
+      if (this.settings().showApps && window()?.platform !== "windows") {
+        const cores = num((result?.cpu ?? this.data?.cpu)?.logical);
+        if (cores) {
+          try {
+            this.appRows = await this.apps.sample({ cores, platform: window()?.platform, home: home() });
+          } catch { /* the last rows stay */ }
+          // Icons of the rows either order shows.
+          if (this.appRows && window()?.platform === "macos") {
+            const top = ["cpu", "rss"].flatMap((key) => [...this.appRows].sort((a, b) => b[key] - a[key]).slice(0, APP_ROWS));
+            spawnCx.spawn(async (iconCx) => { await this.apps.findIcons(top.map((row) => row.bundle), appHome()); iconCx.notify(); });
+          }
+        }
       }
       this.inFlight = false;
       const usable = Boolean(result && (result.cpu || result.ram || result.disks?.length || result.os));
@@ -282,7 +306,9 @@ export default class SystemMonitor extends View {
           .flex_1()
           .min_h(0)
           .overflow_y_scrollbar()
-          .child(v_flex().w_full().p(pad).gap(gap).child(body)),
+          .child(v_flex().w_full().p(pad).gap(gap)
+            .when(settings.enabled && settings.showApps && window()?.platform !== "windows", (el) => el.child(this.appsCard(t, settings)))
+            .child(body)),
       );
   }
 
@@ -385,6 +411,79 @@ export default class SystemMonitor extends View {
     if (settings.showNetwork) cards.push(this.networkCard(t, settings, data));
     cards.push(this.systemCard(t, settings, data));
     return cards;
+  }
+
+  appIcon(t, row) {
+    const line = (name, color) => svg(`${ICONS}/${name}.svg`).size(14).flex_none().text_color(color);
+    const box = (child) => h_flex().flex_none().size(16).items_center().justify_center().child(child);
+    if (row.agent) {
+      const file = `icons/${row.agent.replace("-agent", "")}.svg`;
+      if (!(row.agent in AGENT_ICONS)) return box(line("terminal", t.muted));
+      return box(AGENT_ICONS[row.agent] ? svg(file).size(14).text_color(t.foreground) : image(file).size(14));
+    }
+    if (row.kind === "project") return box(line("folder", t.accent));
+    if (row.kind === "system") return box(line("cpu", t.dim));
+    if (row.kind === "tool") return box(line("terminal", t.dim));
+    const file = row.bundle && this.apps.icon(row.bundle);
+    return box(file ? image(file).size(16) : line("app", t.muted));
+  }
+
+  // Which app or project uses the CPU and the memory, the biggest first. A click
+  // on a row opens its processes.
+  appsCard(t, settings) {
+    const total = num(this.data?.ram?.total);
+    const sort = this.appSort;
+    const share = (rss) => (total ? (rss / total) * 100 : null);
+    const text = (value) => (value === null ? "\u2014" : `${value < 9.95 ? value.toFixed(1) : Math.round(value)}%`);
+    const wide = this.width >= 460;
+    const column = wide ? 120 : 76;
+    const cell = (value, main) => h_flex().flex_none().w(column).gap(6).items_center()
+      .child(div().flex_1().min_w(0).child(bar(t, value, 4)))
+      .child(div().flex_none().w(36).text_right().text_size(10.5).text_color(main ? t.foreground : t.muted).child(text(value)));
+    const head = (id, label) => h_flex().id(`lofi-j-system-sort-${id}`).flex_none().w(column).justify_end().cursor_pointer()
+      .text_size(9.5).text_color(sort === id ? t.accent : t.dim).hover((s) => s.text_color(t.foreground))
+      .tooltip(`Sort by ${label}`)
+      .on_click((_event, clickCx) => { this.appSort = id; clickCx.notify(); })
+      .child(sort === id ? `${label} \u25be` : label);
+    const rows = [
+      h_flex().w_full().gap(10).items_center()
+        .child(div().flex_1().min_w(0).text_size(9.5).font_semibold().text_color(t.dim).child("TOP APPS"))
+        .child(head("cpu", "CPU")).child(head("rss", "MEMORY")),
+    ];
+    if (!this.appRows) return card(t, settings.compact, [...rows, unavailable(t, "sampling\u2026")]);
+
+    const list = [...this.appRows].sort((a, b) => b[sort] - a[sort]);
+    for (const row of list.slice(0, APP_ROWS)) {
+      const open = this.appOpen === row.key;
+      const processes = [...row.processes].sort((a, b) => b[sort] - a[sort]);
+      // A project says which of its tools do the work.
+      const detail = row.kind === "project" ? [...new Set(processes.map((p) => p.name))].slice(0, 3).join(", ") : `${processes.length} process${processes.length === 1 ? "" : "es"}`;
+      rows.push(h_flex().id(`lofi-j-system-app-${row.key}`).w_full().gap(10).py(2).items_center().rounded(4).cursor_pointer()
+        .hover((s) => s.bg(t.hover)).when(Boolean(row.folder), (el) => el.tooltip(row.folder))
+        .on_click((_event, clickCx) => { this.appOpen = open ? null : row.key; clickCx.notify(); })
+        .child(this.appIcon(t, row))
+        .child(v_flex().flex_1().min_w(0)
+          .child(div().w_full().truncate().text_size(11.5).text_color(t.foreground).child(row.name))
+          .child(div().w_full().truncate().text_size(9.5).text_color(t.dim).child(detail)))
+        .child(cell(row.cpu, sort === "cpu")).child(cell(share(row.rss), sort === "rss")));
+      if (!open) continue;
+      for (const p of processes.slice(0, APP_ROWS)) {
+        rows.push(h_flex().w_full().pl(26).gap(10).items_center()
+          .child(h_flex().flex_1().min_w(0).gap(6)
+            .child(div().min_w(0).truncate().text_size(10.5).text_color(t.muted).child(p.name))
+            .child(div().flex_none().text_size(9.5).text_color(t.dim).child(String(p.pid))))
+          .child(cell(p.cpu, false)).child(cell(share(p.rss), false)));
+      }
+      if (processes.length > APP_ROWS) rows.push(div().pl(26).text_size(9.5).text_color(t.dim).child(`+${processes.length - APP_ROWS} more`));
+    }
+    const rest = list.slice(APP_ROWS);
+    if (rest.length) {
+      const sum = (key) => rest.reduce((all, row) => all + row[key], 0);
+      rows.push(h_flex().w_full().gap(10).py(2).items_center()
+        .child(div().pl(26).flex_1().min_w(0).truncate().text_size(10.5).text_color(t.dim).child(`${rest.length} others`))
+        .child(cell(sum("cpu"), false)).child(cell(share(sum("rss")), false)));
+    }
+    return card(t, settings.compact, rows);
   }
 
   cpuCard(t, settings, data) {

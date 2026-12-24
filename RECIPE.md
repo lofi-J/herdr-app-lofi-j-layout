@@ -56,6 +56,14 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
    and the choice is kept across restarts.
 3. **Work area**: the active tab's terminals, split as the person splits them.
 4. **Tool panel**, a stack: Files, Agents, System, Gitea, Worktrees.
+   - **System** starts with **Top apps**: eight rows and the rest summed, each with
+     a CPU and a memory bar and percent of the whole machine. The headings pick the
+     order; a click on a row opens its processes. An app's helpers count as the
+     app, dev tools as the git folder they run in, the OS's own as `macOS`
+     Icons, 16px: an app's own (taken from its .app with `plutil` and `sips` into
+     `data/lofi-j-system/icons/`, never exported), an agent's logo from Herdr's
+     `icons/`, a folder in `accent` for a project, a chip for the system, a
+     terminal for other tools (`apps.js`, which has no herdr imports, so node can run it).
    - **Gitea**: header 30px with a status dot, `Gitea`, `owner/repo`,
      `updated HH:MM` and a **refresh** button (green `#23d18b` text and icon on
      a 10% green tint, 20% on hover; its icon is a turning spinner while it

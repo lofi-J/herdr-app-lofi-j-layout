@@ -93,7 +93,9 @@ and issues. Do not claim it works unless you saw it.
 - `lofi-j-git`, `-status`, `-spaces`, `-explorer` run read-only `git`
   (and `git fetch` only when its button is pressed). `-explorer` / `-editor`
   read and save the files the person opens.
-- `lofi-j-system` runs the OS's own commands for CPU / memory / disk.
+- `lofi-j-system` runs the OS's own commands for CPU / memory / disk, and `ps`,
+  `lsof` and `git rev-parse` to group processes by app and project (not on Windows). On macOS
+  it copies the icons of the apps it lists into the Herdr home's `data/lofi-j-system/icons/`.
 - `lofi-j-settings` stores its settings in `<home>/agentee-settings.json`
   (shared with Agentee, which these mods come from). Its update check is off
   by default here: it checks Agentee's repository, not this one.

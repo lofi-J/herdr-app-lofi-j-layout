@@ -3,7 +3,7 @@
 [Herdr 앱](https://herdr.dev)용 레이아웃 · 테마 · 확장 기능 묶음입니다. [Agentee](https://github.com/abdh01h/herdr-agentee-theme) 를 바탕으로 만들었습니다.
 
 - 왼쪽 사이드바: 날짜 · 초 단위 디지털 시계, Spaces, Agents
-- 오른쪽 패널: Files · Agents · System · **Gitea**(열린 PR · 이슈) · **Worktrees**(git worktree 목록, 누르면 변경 파일과 diff. 검색, `<>` 로 `code` 열기, diff 안에서 `cmd+f`)
+- 오른쪽 패널: Files · Agents · System(앱 · 프로젝트별 CPU · 메모리 %) · **Gitea**(열린 PR · 이슈) · **Worktrees**(git worktree 목록, 누르면 변경 파일과 diff. 검색, `<>` 로 `code` 열기, diff 안에서 `cmd+f`)
 - 왼쪽 위 `⋯`: 왼쪽에 보일 영역(시계 · TODO · Spaces · Agents)을 체크로 고릅니다
 - 오른쪽 위 `⋯`: 상단에 보일 아이콘을 체크로 고릅니다. 뺀 항목도 단축키로는 열립니다
 - 탭 줄의 `+`: 터미널 · **Text editor**(새 탭에 빈 문서. 새 문서는 `~/Desktop` 에 저장하고, 형식 메뉴에서 JSON · Markdown · SQL 등을 고르면 색이 입혀집니다. JSON 은 `Pretty` 로 정렬하고, `Tab` 메뉴에서 들여쓰기 2 · 4 · 6칸을 고릅니다. JSON 과 코드는 이미 쓴 줄도 바뀌고, Markdown · YAML · 일반 글은 Tab 키만 바뀝니다. 탭을 우클릭하면 파일 이름을 바꿀 수 있습니다) · agent 중에서 골라 새 탭을 엽니다
