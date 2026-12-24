@@ -62,7 +62,8 @@ Fonts: `Anthropic Mono Web` 13 for terminals and code, `Anthropic Sans Text`
      app, dev tools as the git folder they run in, the OS's own as `macOS`
      Icons, 16px: an app's own (taken from its .app with `plutil` and `sips` into
      `data/lofi-j-system/icons/`, never exported), an agent's logo from Herdr's
-     `icons/`, a folder in `accent` for a project, a chip for the system, a
+     `icons/`, Herdr's Next.js logo for a
+     project running `next-server`, a folder in `accent` for any other project, a chip for the system, a
      terminal for other tools (`apps.js`, which has no herdr imports, so node can run it).
    - **Gitea**: header 30px with a status dot, `Gitea`, `owner/repo`,
      `updated HH:MM` and a **refresh** button (green `#23d18b` text and icon on

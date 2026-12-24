@@ -421,6 +421,10 @@ export default class SystemMonitor extends View {
       if (!(row.agent in AGENT_ICONS)) return box(line("terminal", t.muted));
       return box(AGENT_ICONS[row.agent] ? svg(file).size(14).text_color(t.foreground) : image(file).size(14));
     }
+    // A Next.js server, alone or among a project's tools.
+    if (!row.bundle && row.kind !== "system" && row.processes.some((p) => p.name === "next-server")) {
+      return box(svg("icons/next.svg").size(14).text_color(t.foreground));
+    }
     if (row.kind === "project") return box(line("folder", t.accent));
     if (row.kind === "system") return box(line("cpu", t.dim));
     if (row.kind === "tool") return box(line("terminal", t.dim));
