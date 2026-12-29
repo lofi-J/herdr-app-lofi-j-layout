@@ -32,7 +32,7 @@
 Claude Code 같은 코딩 agent 에 아래를 그대로 붙여 넣습니다.
 
 ```text
-Read ~/.config/herdr-app/AGENTS.md, then install the Lofi-J Herdr layout from https://github.com/lofi-J/herdr-lofi-j.
+Read ~/.config/herdr-app/AGENTS.md, then install the Lofi-J Herdr layout from https://github.com/lofi-J/herdr-app-lofi-j-layout.
 Follow its AGENT_INSTALL.md: check the prerequisites first (Herdr app, python3,
 Gitea CLI `gt` and its `gt auth login`) and tell me what is missing, then run
 install.sh and report what changed.
@@ -41,7 +41,7 @@ install.sh and report what changed.
 ## 설치: 직접 하기
 
 ```sh
-git clone https://github.com/lofi-J/herdr-lofi-j.git herdr-lofi-j
+git clone https://github.com/lofi-J/herdr-app-lofi-j-layout.git herdr-lofi-j
 sh herdr-lofi-j/install.sh
 ```
 

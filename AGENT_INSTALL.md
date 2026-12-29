@@ -31,7 +31,7 @@ If the Herdr app is missing, stop and point to https://herdr.dev/download.
 ## 1. Install
 
 ```sh
-git clone https://github.com/lofi-J/herdr-lofi-j.git herdr-lofi-j   # or download and unpack it
+git clone https://github.com/lofi-J/herdr-app-lofi-j-layout.git herdr-lofi-j   # or download and unpack it
 sh herdr-lofi-j/install.sh
 ```
 

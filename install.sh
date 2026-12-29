@@ -1,7 +1,7 @@
 #!/bin/sh
 # Lofi-J — install the layout, theme and mods into the Herdr app (macOS / Linux).
 #
-#   git clone https://github.com/lofi-J/herdr-lofi-j.git herdr-lofi-j && sh herdr-lofi-j/install.sh
+#   git clone https://github.com/lofi-J/herdr-app-lofi-j-layout.git herdr-lofi-j && sh herdr-lofi-j/install.sh
 #
 # Options via environment:
 #   HERDR_APP_HOME=/path   another Herdr home (default ~/.config/herdr-app)
