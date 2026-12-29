@@ -68,7 +68,7 @@ sh herdr-lofi-j/extras/cursor/install.sh            # 추가 (되돌리기: --re
 | `cmd+shift+w` | 탭 닫기. agent 가 있으면 확인 |
 | `cmd+e` | Text editor 를 새 탭으로 열기 |
 | `cmd+shift+e` · `a` · `y` · `i` · `o` | Files · Agents · System · Gitea · Worktrees 패널 |
-| `cmd+shift+b` | 작업 상태판 (지금 workspace 의 `~/.claude/lofi-j-layout/<workspace 이름>/board.md` 를 읽어 보여 줍니다. 검색에서 "상태판"으로도 열립니다) |
+| `cmd+shift+b` | 작업 상태판 (포커스한 터미널의 프로젝트(git 저장소) 상태판 `~/.claude/lofi-j-layout/<프로젝트 이름>/board.md` 를 읽어 보여 줍니다. 검색에서 "상태판"으로도 열립니다) |
 
 ## 되돌리기
 

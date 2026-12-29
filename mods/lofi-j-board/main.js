@@ -1,16 +1,17 @@
-// The work-flow board of the workspace (space) on screen:
-// ~/.claude/lofi-j-layout/<space name>/board.md, rendered in a dialog and
+// The work-flow board of the focused terminal's project:
+// ~/.claude/lofi-j-layout/<project>/board.md, rendered in a dialog and
 // read again while it is open, so whoever writes the file updates the screen.
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextView } from "gpui-base";
-import { home, readTextFile, spaces, theme, props, closeOverlay } from "herdr";
-import { boardPath, folder, prompt } from "./prompt.js";
+import { exec, focused, home, readTextFile, spaces, theme, props, closeOverlay } from "herdr";
+import { FIND, prompt } from "./prompt.js";
 
 export default class Board extends View {
   init(_props, cx) {
     this.root = `${home()}/.claude/lofi-j-layout`;
-    this.space = null;
+    this.path = null;
+    this.cwd = null; // whose board `this.path` is
     this.text = undefined; // undefined: not read yet, null: no file
     cx.timer.every(1000, (cx) => this.load(cx));
     this.load(cx);
@@ -19,11 +20,17 @@ export default class Board extends View {
   load(cx) {
     if (this.loading) return;
     this.loading = true;
-    // The space can change while this is open.
-    this.space = spaces().find((s) => s.active)?.name ?? null;
-    const path = boardPath(this.root, this.space);
     cx.spawn(async (cx) => {
-      let text = null;
+      let text = null, path = this.path;
+      try {
+        // Focus can move while this is open. A pane without a terminal has no
+        // folder: then the space's.
+        const cwd = focused()?.cwd ?? spaces().find((s) => s.active)?.folder ?? home();
+        if (cwd !== this.cwd) {
+          path = (await exec("sh", ["-c", FIND, "sh", cwd], { timeout: 10000 })).stdout.trim();
+          this.cwd = cwd;
+        }
+      } catch { /* the last path stays */ }
       try { text = await readTextFile(path); } catch { /* not there */ }
       this.loading = false;
       if (text === this.text && path === this.path) return;
@@ -55,17 +62,18 @@ export default class Board extends View {
 
   render() {
     const t = theme();
+    const project = this.path?.split("/").at(-2);
     const overlay = props()?.overlay;
-    const note = this.text === undefined ? "읽는 중…" : this.text === null ? `아직 이 workspace 의 상태판이 없습니다: ${this.path}` : !this.text.trim() ? "파일이 비어 있습니다." : null;
+    const note = this.text === undefined ? "읽는 중…" : this.text === null ? `아직 이 프로젝트의 상태판이 없습니다: ${this.path}` : !this.text.trim() ? "파일이 비어 있습니다." : null;
     return v_flex()
       .size_full()
       .bg(t.popover)
       .text_color(t.foreground)
       .text_size(13)
       .child(h_flex().flex_none().w_full().h(38).px(14).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(div().flex_none().font_semibold().child(this.space ? `상태판 · ${this.space}` : "상태판"))
-        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(`~/.claude/lofi-j-layout/${folder(this.space)}/board.md`))
-        .child(this.button(t, "board-copy", this.copied === "path" ? "복사됨" : "경로 복사", (_e, cx) => this.copy("path", boardPath(this.root, this.space), cx)))
+        .child(div().flex_none().font_semibold().child(project ? `상태판 · ${project}` : "상태판"))
+        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(project ? `~/.claude/lofi-j-layout/${project}/board.md` : ""))
+        .child(this.button(t, "board-copy", this.copied === "path" ? "복사됨" : "경로 복사", (_e, cx) => this.path && this.copy("path", this.path, cx)))
         .child(this.button(t, "board-prompt", this.copied === "prompt" ? "복사됨" : "프롬프트 복사", (_e, cx) => this.copy("prompt", prompt(this.root), cx)))
         .when(Boolean(overlay), (el) => el.child(this.button(t, "board-close", "닫기 (esc)", () => closeOverlay(overlay)))))
       .child(div().flex_1().min_h(0).px(18).py(12)

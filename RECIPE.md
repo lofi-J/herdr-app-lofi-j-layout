@@ -134,7 +134,7 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
 - **Keys** (section `layout:lofi-j`): `cmd-]`/`[`/`1..9` split panes,
   `cmd-shift-]`/`[`/`1..9` tabs, `cmd-\` / `cmd-shift-\` split right / down,
   `cmd-shift-b` the board (`lofi-j-board`: a dialog that renders
-  `~/.claude/lofi-j-layout/<space name>/board.md` and reads it again every second; `프롬프트 복사` copies
+  `~/.claude/lofi-j-layout/<project>/board.md` and reads it again every second; `프롬프트 복사` copies
   the rules for other sessions to keep it, `prompt.js`; also in the
   command palette). The file is the person's and isn't exported.
   `cmd-shift-e`/`a`/`y`/`i`/`o` Files/Agents/System/Gitea/Worktrees. The Git dialog (`lofi-j-git`) has no
