@@ -51,13 +51,13 @@ export default class Chrome extends View {
         const base = cx.theme();
         const app = theme();
         if (!base?.colors) return;
-        const key = JSON.stringify([base.appearance, base.colors, app.accent, app.selection, app.background, app.foreground, app.dim]);
+        const key = JSON.stringify([base.appearance, base.colors, app.accent, app.selected, app.ansi4, app.selection, app.background, app.foreground, app.dim]);
         if (key === synced) return;
-        // The editor paints an unset selection with Base's *accent* at 40%.
-        // The app maps accent from the theme's hover (near the background), so
-        // the highlight disappeared. Point accent at the theme accent and set
-        // selection to the theme's own selection colour. The editor's indent
-        // guides are Base `border`; a clear border removes them.
+        // Base *accent* fills Markdown's table head and code (the board), so it
+        // stays a quiet gray: the theme's accent there drowned the text. Links
+        // and ticks take Base `primary` (blue), left as it is. The editor's
+        // selection is pinned to the theme's own selection colour. The editor's
+        // indent guides are Base `border`; a clear border removes them.
         // The editor paints its line-number gutter with Base `surface`. A light
         // Base palette leaves a white strip beside dark code, so pin the tokens
         // the editor falls back to onto the theme's own dark colours too.
@@ -68,7 +68,14 @@ export default class Chrome extends View {
         // here, so its foreground is the theme's text colour.
         const colors = {
           ...base.colors,
-          accent: app.accent,
+          accent: app.selected,
+          // Emphasis (links, ticks) is the theme's blue; other fills stay gray.
+          primary: app.ansi4,
+          primary_foreground: app.background,
+          secondary: app.raised,
+          muted: app.raised,
+          input: app.input,
+          ring: app.ansi4,
           selection: app.selection || app.accent,
           border: "#00000000",
           surface: app.background,
@@ -79,7 +86,7 @@ export default class Chrome extends View {
         };
         set_theme({ appearance: base.appearance, tokens: { colors, spacing: base.spacing, radius: base.radius } });
         const after = cx.theme();
-        synced = JSON.stringify([after.appearance, after.colors, app.accent, app.selection, app.background, app.foreground, app.dim]);
+        synced = JSON.stringify([after.appearance, after.colors, app.accent, app.selected, app.ansi4, app.selection, app.background, app.foreground, app.dim]);
       } catch { /* older host without set_theme */ }
     };
     cx.timer.every(1000, (timerCx) => syncBase(timerCx));

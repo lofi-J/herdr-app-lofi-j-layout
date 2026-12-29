@@ -137,6 +137,10 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   `~/.claude/lofi-j-layout/<project>/board.md` and reads it again every second; `프롬프트 복사` copies
   the rules for other sessions to keep it, `prompt.js`; also in the
   command palette). The file is the person's and isn't exported.
+  `cmd-enter` or `전체 보기` switches it to the whole window: the overlay is always
+  window-sized and frameless, and the mod draws the dialog itself, so `cmd-shift-b`
+  still closes it. Colours: `lofi-j-chrome` gives Base gray fills (`accent`: table head, code) and
+  the theme's blue (`primary`: links, ticks).
   `cmd-shift-e`/`a`/`y`/`i`/`o` Files/Agents/System/Gitea/Worktrees. The Git dialog (`lofi-j-git`) has no
   button or key; Files' `branches…` and Blame open it.
 
