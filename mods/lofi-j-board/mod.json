@@ -1,0 +1,2 @@
+{ "place": "none", "title": "Lofi-J board", "overlay": { "width": 1100, "height": 760 },
+  "palette": [{ "title": "Lofi-J 상태판", "command": "mod.open", "args": { "name": "lofi-j-board" }, "words": "board status flow 작업 상태 흐름" }] }

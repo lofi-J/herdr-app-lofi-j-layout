@@ -1,0 +1,74 @@
+// The work-flow board of the workspace (space) on screen:
+// ~/.claude/lofi-j-layout/<space name>/board.md, rendered in a dialog and
+// read again while it is open, so whoever writes the file updates the screen.
+
+import { View, div } from "gpui-kit";
+import { v_flex, h_flex, TextView } from "gpui-base";
+import { home, readTextFile, spaces, theme, props, closeOverlay } from "herdr";
+import { boardPath, folder, prompt } from "./prompt.js";
+
+export default class Board extends View {
+  init(_props, cx) {
+    this.root = `${home()}/.claude/lofi-j-layout`;
+    this.space = null;
+    this.text = undefined; // undefined: not read yet, null: no file
+    cx.timer.every(1000, (cx) => this.load(cx));
+    this.load(cx);
+  }
+
+  load(cx) {
+    if (this.loading) return;
+    this.loading = true;
+    // The space can change while this is open.
+    this.space = spaces().find((s) => s.active)?.name ?? null;
+    const path = boardPath(this.root, this.space);
+    cx.spawn(async (cx) => {
+      let text = null;
+      try { text = await readTextFile(path); } catch { /* not there */ }
+      this.loading = false;
+      if (text === this.text && path === this.path) return;
+      this.text = text;
+      this.path = path;
+      cx.notify();
+    });
+  }
+
+  // The button says "복사됨" for a moment.
+  copy(which, text, cx) {
+    cx.write_to_clipboard(text);
+    this.copied = which;
+    this.copies = (this.copies ?? 0) + 1;
+    const mine = this.copies;
+    cx.notify();
+    cx.timer.after(1200, (cx) => {
+      if (mine !== this.copies) return;
+      this.copied = null;
+      cx.notify();
+    });
+  }
+
+  button(t, id, label, onClick) {
+    return div().id(id).flex_none().px(8).h(22).rounded(5).flex().items_center().text_size(11)
+      .bg(t.hover).text_color(t.muted).cursor_pointer()
+      .hover((s) => s.text_color(t.foreground)).on_click(onClick).child(label);
+  }
+
+  render() {
+    const t = theme();
+    const overlay = props()?.overlay;
+    const note = this.text === undefined ? "읽는 중…" : this.text === null ? `아직 이 workspace 의 상태판이 없습니다: ${this.path}` : !this.text.trim() ? "파일이 비어 있습니다." : null;
+    return v_flex()
+      .size_full()
+      .bg(t.popover)
+      .text_color(t.foreground)
+      .text_size(13)
+      .child(h_flex().flex_none().w_full().h(38).px(14).gap(8).items_center().border_b(1).border_color(t.border)
+        .child(div().flex_none().font_semibold().child(this.space ? `상태판 · ${this.space}` : "상태판"))
+        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(`~/.claude/lofi-j-layout/${folder(this.space)}/board.md`))
+        .child(this.button(t, "board-copy", this.copied === "path" ? "복사됨" : "경로 복사", (_e, cx) => this.copy("path", boardPath(this.root, this.space), cx)))
+        .child(this.button(t, "board-prompt", this.copied === "prompt" ? "복사됨" : "프롬프트 복사", (_e, cx) => this.copy("prompt", prompt(this.root), cx)))
+        .when(Boolean(overlay), (el) => el.child(this.button(t, "board-close", "닫기 (esc)", () => closeOverlay(overlay)))))
+      .child(div().flex_1().min_h(0).px(18).py(12)
+        .child(note ? div().text_color(t.dim).child(note) : TextView.markdown("board-md", this.text).selectable().scrollable().raw_html(false).size_full()));
+  }
+}

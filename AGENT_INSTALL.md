@@ -100,6 +100,8 @@ and issues. Do not claim it works unless you saw it.
   `~/.claude` every 3 seconds, and with `ps` only the `HC_TERMINAL_ID` of those
   processes, to list running sub-agents. `lofi-j-subagent` shows one's log when
   its row is clicked, read only. Nothing leaves the computer.
+- `lofi-j-board` only reads, for the space on screen, `~/.claude/lofi-j-layout/<space name>/board.md` (Markdown, written
+  by the person or their agent). Create it if they want the board.
 - `lofi-j-settings` stores its settings in `<home>/agentee-settings.json`
   (shared with Agentee, which these mods come from). Its update check is off
   by default here: it checks Agentee's repository, not this one.

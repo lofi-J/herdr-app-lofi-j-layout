@@ -29,7 +29,8 @@
     "cmd-shift-w": "lofi-j-tabs.close-tab",
     "cmd-w": "lofi-j-tabs.close",
     "cmd-shift-i": "lofi-j-tabs.gitea",
-    "cmd-shift-o": "lofi-j-tabs.worktrees"
+    "cmd-shift-o": "lofi-j-tabs.worktrees",
+    "cmd-shift-b": "mod.open:lofi-j-board"
   },
   "layout:lofi-j-amber": {
     "cmd-shift-\\": "pane.split:down",
@@ -61,7 +62,8 @@
     "cmd-shift-w": "lofi-j-tabs.close-tab",
     "cmd-w": "lofi-j-tabs.close",
     "cmd-shift-i": "lofi-j-tabs.gitea",
-    "cmd-shift-o": "lofi-j-tabs.worktrees"
+    "cmd-shift-o": "lofi-j-tabs.worktrees",
+    "cmd-shift-b": "mod.open:lofi-j-board"
   },
   "mod:lofi-j-editor": {
     "ctrl-s": "lofi-j-editor.save",
