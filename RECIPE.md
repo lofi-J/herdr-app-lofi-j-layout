@@ -141,6 +141,9 @@ hover `#2a2d2e`, selected `#37373d`, border `#333333`, muted `#d0d0d0`, dim
   window-sized and frameless, and the mod draws the dialog itself, so `cmd-shift-b`
   still closes it. Colours: `lofi-j-chrome` gives Base gray fills (`accent`: table head, code) and
   the theme's blue (`primary`: links, ticks).
+  Agents' LIMITS card reads `~/.claude/lofi-j-layout/limits.json`, written by
+  `extras/claude/lofi-j-limits.py` from Claude Code's status line input; blue bars,
+  the theme's `blocked` colour from 80%, "—" once a window's reset has passed.
   `cmd-shift-e`/`a`/`y`/`i`/`o` Files/Agents/System/Gitea/Worktrees. The Git dialog (`lofi-j-git`) has no
   button or key; Files' `branches…` and Blame open it.
 

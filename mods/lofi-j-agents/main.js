@@ -8,12 +8,16 @@
 // marked "est." in the UI. A missing value renders "unavailable", never 0.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, spaces, theme, exec, appHome, home, shared, window } from "herdr";
+import { agents, terminals, panes, spaces, theme, exec, appHome, home, readTextFile, shared, window } from "herdr";
 
 const DEFAULTS = { enabled: true, interval: 15, showTokens: true, showHistory: true };
 const MIN_INTERVAL = 2;
 const SCRIPT = "mods/lofi-j-agents/tokens.mjs";
 const CACHE = "data/lofi-j-agents/tokens-cache.json";
+// Written by Claude Code's status line through extras/claude/lofi-j-limits.py.
+const LIMITS = ".claude/lofi-j-layout/limits.json";
+const LIMIT_ROWS = [["five_hour", "5-hour"], ["seven_day", "Weekly"]];
+const LIMIT_HIGH = 80;
 const MATCH_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 function nodeCandidates() {
@@ -227,6 +231,10 @@ export default class AgentsPanel extends View {
     this.lastLive = 0;
     this.paused = false;
     this.width = 0;
+    this.limits = null;
+    this.limitsText = null;
+    this.readLimits(cx);
+    cx.timer.every(5000, (cx) => this.readLimits(cx));
     this.scan(cx);
     // One clock: it schedules the external scan, and redraws durations while
     // an agent is working. agents()/terminals() themselves are live, never polled.
@@ -241,6 +249,20 @@ export default class AgentsPanel extends View {
         this.lastLive = now;
         cx.notify();
       }
+    });
+  }
+
+  readLimits(cx) {
+    cx.spawn(async (cx) => {
+      let text = null, limits = null;
+      try {
+        text = await readTextFile(`${home()}/${LIMITS}`);
+        limits = JSON.parse(text);
+      } catch { /* not written yet */ }
+      if (text === this.limitsText) return;
+      this.limitsText = text;
+      this.limits = limits && typeof limits === "object" ? limits : null;
+      cx.notify();
     });
   }
 
@@ -430,6 +452,37 @@ export default class AgentsPanel extends View {
         this.stat(t, "Failed", String(counts.failed), "terminals that reported an error", counts.failed ? t.blocked : null),
         this.stat(t, "Idle", String(counts.idle), "waiting for input", t.muted),
       ]),
+    ]);
+  }
+
+  // Claude's plan limits: how much of each window is used, and when it resets.
+  limitsCard(t, now) {
+    const rows = LIMIT_ROWS.map(([key, label]) => {
+      const value = this.limits?.[key];
+      const known = Number.isFinite(value?.used) && Number.isFinite(value?.resets_at);
+      // Past its reset the number is the last window's: unknown until Claude answers again.
+      const live = known && value.resets_at * 1000 > now;
+      const used = live ? Math.max(0, Math.min(100, value.used)) : 0;
+      const color = used >= LIMIT_HIGH ? t.blocked : t.ansi4 ?? t.accent;
+      const when = live ? new Date(value.resets_at * 1000) : null;
+      const two = (n) => String(n).padStart(2, "0");
+      const clock = when ? `${two(when.getHours())}:${two(when.getMinutes())}` : "";
+      const sameDay = when && when.toDateString() === new Date(now).toDateString();
+      const reset = when
+        ? `resets ${sameDay ? "" : `${two(when.getMonth() + 1)}/${two(when.getDate())} `}${clock}`
+        : known ? "reset · updates on Claude's next reply" : "unavailable";
+      return v_flex().w_full().gap(4)
+        .child(h_flex().w_full().items_center().gap(6)
+          .child(div().flex_none().text_size(10.5).text_color(t.muted).child(label))
+          .child(div().flex_1().min_w(0).truncate().text_size(9.5).text_color(t.dim).child(reset))
+          .child(div().flex_none().text_size(11.5).font_semibold().text_color(live ? t.foreground : t.dim).child(live ? `${Math.round(used)}%` : "—")))
+        .child(div().w_full().h(8).rounded(4).overflow_hidden().bg(t.raised)
+          .when(used > 0, (el) => el.child(div().h_full().w(`${Math.max(1, used)}%`).rounded(4).bg(color))));
+    });
+    return this.card(t, [
+      this.section(t, "Limits", "Claude plan"),
+      ...rows,
+      ...(this.limits ? [] : [this.notice(t, "No limits yet: Claude Code's status line writes them (extras/claude in the Lofi-J repository).", t.dim)]),
     ]);
   }
 
@@ -711,6 +764,7 @@ export default class AgentsPanel extends View {
       body.push(this.notice(t, "Agents analytics are disabled in lofi-j-settings. The live list stays available; tokens and history are not scanned.", t.dim));
     }
     body.push(this.overview(t, counts));
+    body.push(this.limitsCard(t, now));
     if (settings.showTokens && settings.enabled) {
       if (this.tokensError) {
         body.push(this.card(t, [

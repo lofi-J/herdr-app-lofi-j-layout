@@ -57,6 +57,23 @@ sh herdr-lofi-j/extras/cursor/install.sh            # 추가 (되돌리기: --re
 
 `~/.cursor/hooks.json` 에 추가만 하고 기존 hook 은 그대로 둡니다. 이미 켜 둔 Cursor CLI 는 다시 시작해야 합니다. 명령 승인을 기다리는 동안에도 작업 중으로 보입니다.
 
+## 선택: Claude 한도 사용률을 Agents 패널에 표시하기
+
+Agents 패널의 LIMITS 는 5시간 · 주간 한도 사용률을 막대로 보여 줍니다. Claude Code 는 이 값을 status line 명령에만 넘겨주므로(Claude 구독 로그인일 때, 첫 응답 뒤부터) 거기서 받아 둡니다.
+
+```sh
+cp herdr-lofi-j/extras/claude/lofi-j-limits.py ~/.claude/
+```
+
+쓰고 있는 status line 스크립트에서 입력을 읽은 바로 다음에 한 줄을 넣습니다.
+
+```sh
+input=$(cat)
+printf '%s' "$input" | python3 -I ~/.claude/lofi-j-limits.py
+```
+
+status line 이 없으면 `~/.claude/settings.json` 에 `"statusLine": { "type": "command", "command": "python3 -I ~/.claude/lofi-j-limits.py" }` 를 넣습니다. 사용률과 초기화 시각만 `~/.claude/lofi-j-layout/limits.json` 에 저장합니다.
+
 ## 단축키 (lofi-j 레이아웃에서만)
 
 | 키 | 동작 |
